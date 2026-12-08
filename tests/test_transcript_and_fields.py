@@ -154,7 +154,7 @@ def test_parse_outcome_replies():
     c = parse_classification({"Outcome": "follow up", "Evidence": "Call me Friday", "Confidence": "High"})
     assert c == {"outcome": "Follow Up", "evidence": "Call me Friday", "confidence": "High",
                  "purpose": None, "purpose_evidence": None, "purpose_confidence": None,
-                 "qualified": None, "qualified_evidence": None}
+                 "qualified": None, "qualified_evidence": None, "sale_type": None}
     assert parse_classification({"Outcome": "Committed"})["outcome"] == "Committed"
     assert parse_classification({"Outcome": "buy in"})["outcome"] == "Buy In"
     assert parse_classification({"Outcome": "Sale"})["outcome"] is None  # old label no longer accepted

@@ -66,10 +66,11 @@ classifications = Table(
     Column("model", String(80), nullable=False),
     Column("temperature", Float),
     Column("created_at", DateTime, default=utcnow),
-    Column("outcome", String(20)),            # Committed / Buy In / Follow Up / No Commitment / Not Relevant
+    Column("outcome", String(20)),            # Committed / Buy In / Follow Up / No Commitment / Not Relevant / Not Sales
+    Column("sale_type", String(20)),          # New Business / Upsell / Retention / None (analysis.SALE_TYPES)
     Column("evidence", Text),
     Column("confidence", String(10)),
-    # Why the call was made, from the same AI call: Pitch / Follow Up / Remarketing / On Board / Other
+    # Why the call was made, from the same AI call (analysis.PURPOSES); On Board is set by code after a CRM sale
     Column("purpose", String(20)),
     Column("purpose_evidence", Text),
     Column("purpose_confidence", String(10)),
@@ -167,7 +168,7 @@ ADDED_COLUMNS += [("analyses", "temperature"), ("classifications", "temperature"
 ADDED_COLUMNS += [("calls", "phone_hash")]
 ADDED_COLUMNS += [("classifications", c) for c in ("purpose", "purpose_evidence", "purpose_confidence",
                                                              "qualified", "qualified_evidence",
-                                                             "ai_outcome", "outcome_note")]
+                                                             "ai_outcome", "outcome_note", "sale_type")]
 
 
 def upgrade_schema(engine):

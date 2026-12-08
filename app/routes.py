@@ -10,7 +10,7 @@ from werkzeug.datastructures import MultiDict
 
 from . import custom as ct
 from . import stats as st
-from .analysis import PURPOSES, STEPS, conversation_transcript, load_prompts, runner
+from .analysis import NO_SALE, OUTCOMES, PURPOSES, SALE_TYPES, STEPS, conversation_transcript, load_prompts, runner
 from .auth import (attempt_login, client_ip, hash_password, locked_out, login_required,
                    password_problem)
 from .db import (analyses, calls, classifications, conversation_info, custom_answers, custom_tests, errors,
@@ -83,6 +83,7 @@ def counts():
     c = latest(classifications)
     with engine().connect() as conn:
         by_purpose = dict(conn.execute(select(c.c.purpose, func.count()).group_by(c.c.purpose)).all())
+        by_sale_type = dict(conn.execute(select(c.c.sale_type, func.count()).group_by(c.c.sale_type)).all())
         total = conn.execute(select(func.count()).select_from(calls)).scalar()
         analysed = conn.execute(select(func.count(func.distinct(analyses.c.call_id)))).scalar()
         by_outcome = dict(conn.execute(select(c.c.outcome, func.count()).group_by(c.c.outcome)).all())
@@ -94,7 +95,7 @@ def counts():
         leads = conn.execute(select(func.count(func.distinct(calls.c.lead_id)))).scalar()
         first, last = conn.execute(select(func.min(calls.c.started_at), func.max(calls.c.started_at))).first()
     return {"total": total, "analysed": analysed, "reviewed": reviewed, "crm_sold": crm_sold,
-            "by_outcome": by_outcome, "by_purpose": by_purpose, "leads": leads,
+            "by_outcome": by_outcome, "by_purpose": by_purpose, "by_sale_type": by_sale_type, "leads": leads,
             "first": first, "last": last}
 
 
@@ -248,7 +249,7 @@ def report_query(args):
     q = (select(calls.c.call_id, calls.c.started_at, calls.c.salesperson, calls.c.direction,
                 duration.label("duration_s"), func.coalesce(conv.c.conv_calls, 1).label("conv_calls"),
                 calls.c.lead_id,
-                c.c.outcome, c.c.confidence, c.c.purpose, c.c.purpose_confidence, c.c.qualified,
+                c.c.outcome, c.c.confidence, c.c.purpose, c.c.purpose_confidence, c.c.sale_type, c.c.qualified,
                 *[a.c[f.column] for f in REPORT_FIELDS])
          .select_from(calls.outerjoin(a, a.c.call_id == calls.c.call_id)
                       .outerjoin(c, c.c.call_id == calls.c.call_id)
@@ -270,6 +271,8 @@ def report_query(args):
         q = q.where(c.c.purpose.is_(None))
     elif args.get("purpose"):
         q = q.where(c.c.purpose == args["purpose"])
+    if args.get("sale_type") in SALE_TYPES:
+        q = q.where(c.c.sale_type == args["sale_type"])
     if (m := int_arg(args, "min_duration")):
         q = q.where(duration >= m)
     return q.order_by(calls.c.started_at.desc())
@@ -284,6 +287,7 @@ def calls_report():
         total = conn.execute(select(func.count()).select_from(q.subquery())).scalar()
         rows = conn.execute(q.limit(100).offset((page - 1) * 100)).mappings().all()
     return render_template("calls.html", rows=rows, fields=REPORT_FIELDS, total=total, page=page, counts=counts(),
+                           purposes=PURPOSES, outcomes=OUTCOMES, sale_types=SALE_TYPES,
                            pages=max(1, (total + 99) // 100), args=request.args)
 
 
@@ -293,7 +297,7 @@ def calls_export():
     with engine().connect() as conn:
         rows = conn.execute(report_query(request.args)).mappings().all()
     base = ["call_id", "started_at", "salesperson", "direction", "duration_s", "conv_calls", "lead_id",
-            "outcome", "confidence", "purpose", "purpose_confidence", "qualified"]
+            "outcome", "confidence", "purpose", "purpose_confidence", "sale_type", "qualified"]
     count_fields = [f for f in REPORT_FIELDS if f.kind == "count"]
     headers = base + [f.column for f in REPORT_FIELDS]
     labels = (["started_at_local" if h == "started_at" else h for h in base] + [f.label for f in REPORT_FIELDS]
@@ -399,6 +403,7 @@ def sample_from_args(args, i, choices=()):
         problem = None
     people = [x for x in args.getlist(p + "people") if x]
     chosen_purposes = [x for x in args.getlist(p + "purpose") if x in PURPOSES]
+    chosen_sale_types = [x for x in args.getlist(p + "sale_type") if x in SALE_TYPES and x != NO_SALE]
     purpose_conf = args.get(p + "purpose_conf", "")
     purpose_conf = purpose_conf if purpose_conf in PURPOSE_CONFIDENCE else ""
     exclude = args.get(p + "people_mode") == "exclude"
@@ -416,6 +421,8 @@ def sample_from_args(args, i, choices=()):
         if f_value is not None and f_value >= 0:
             tool_filter = (f_tool, f_op, f_value)
             filter_text = f" · {field.label} {dict(ge='at least', le='at most', eq='exactly')[f_op]} {f_value}"
+    if chosen_sale_types:
+        filter_text += " · " + ", ".join(chosen_sale_types)
     if chosen_purposes:
         filter_text += " · " + ", ".join(chosen_purposes)
     if purpose_conf:
@@ -426,7 +433,7 @@ def sample_from_args(args, i, choices=()):
     if test:
         custom_filter = (col, answer)
         filter_text += f" · {test['name']}: {answer}"
-    return {"purposes": chosen_purposes, "purpose_conf": purpose_conf, "people": people, "exclude": exclude, "start": parse_date(start_txt), "end": parse_date(end_txt, True),
+    return {"purposes": chosen_purposes, "sale_types": chosen_sale_types, "purpose_conf": purpose_conf, "people": people, "exclude": exclude, "start": parse_date(start_txt), "end": parse_date(end_txt, True),
             "success": success, "compare": compare, "problem": problem, "tool_filter": tool_filter,
             "custom": custom_value if custom_filter else "", "custom_filter": custom_filter,
             "filter_tool": f_tool, "filter_op": f_op, "filter_value": args.get(p + "filter_value", ""),
@@ -463,7 +470,8 @@ def sample_dataset(sample, common):
     return st.build_dataset(engine(), sample["start"], sample["end"], success=sample["success"],
                             compare=sample["compare"], people=sample["people"],
                             exclude_people=sample["exclude"], tool_filter=sample["tool_filter"],
-                            purposes=sample["purposes"], custom_filter=sample["custom_filter"],
+                            purposes=sample["purposes"], sale_types=sample["sale_types"],
+                            custom_filter=sample["custom_filter"],
                             purpose_confidence=PURPOSE_CONFIDENCE.get(sample["purpose_conf"], ("", None))[1],
                             **common)
 
@@ -516,6 +524,7 @@ def stats_page():
                            threshold=threshold, thresholds=st.THRESHOLDS, per10=args.get("rate") == "per10",
                            trend="straight",                 # each graph starts straight; its own menu changes it
                            salespeople=salespeople, outcomes=st.RELEVANT, purposes=PURPOSES, problems=problems,
+                           sale_types=[t for t in SALE_TYPES if t != NO_SALE],
                            success_source=success_source(args), compare_modes=COMPARE_MODES,
                            crm_available=_crm_available(),
                            names=SAMPLE_NAMES.get(mode, ("Sample 1", "Sample 2")),
@@ -525,7 +534,7 @@ def stats_page():
 
 # ---------------------------------------------------------------- custom tests
 
-CUSTOM_PURPOSES = ["Pitch", "Follow Up", "Remarketing"]
+CUSTOM_PURPOSES = []      # none ticked = every sales conversation (Not Sales and Not Relevant are always left out)
 
 
 @bp.route("/custom")

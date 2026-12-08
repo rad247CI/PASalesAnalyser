@@ -4,7 +4,8 @@ Order per conversation:
   1. Classify the outcome. If it is Not Relevant, stop (saves the second AI call).
   2. Analyse: the AI tags each numbered Salesperson sentence and answers the whole-call questions;
      every count is then worked out in code (tagging.py), plus Echo and Pull not Push.
-The classification also records the call's purpose (Pitch / Follow Up / Remarketing / On Board / Other).
+The classification also records the call's purpose (PURPOSES) and Sale Type (New Business, Upsell,
+Retention or None). Only sales conversations (Sale Type not None) get the tool analysis.
 Each result row records the prompt version and model, so a changed prompt is re-run
 without overwriting earlier results.
 """
@@ -27,8 +28,14 @@ from .transcript import count_echoes, count_pull_not_push, parse_turns
 
 PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 PROMPT_FILES = {"analyse": "analyse_all_sales.txt", "classify": "classify_call.txt"}
-OUTCOMES = ("Committed", "Buy In", "Follow Up", "No Commitment", "Not Relevant")
-PURPOSES = ("Pitch", "Follow Up", "Remarketing", "On Board", "Other")
+# Not Sales: a meaningful conversation with nothing sold (Sale Type None). Left out of Stats like Not Relevant.
+OUTCOMES = ("Committed", "Buy In", "Follow Up", "No Commitment", "Not Relevant", "Not Sales")
+PURPOSES = ("Sales Enquiry", "Sales Follow Up", "Win Back", "Onboarding", "Client Support", "Payer Support",
+            "Payment Check", "Cancellation", "Other")
+SALES_PURPOSES = ("Sales Enquiry", "Sales Follow Up", "Win Back")
+NO_SALE = "None"
+SALE_TYPES = ("New Business", "Upsell", "Retention", NO_SALE)
+NO_TOOL_REVIEW = ("Not Relevant", "Not Sales")     # outcomes that get no tool analysis or custom tests
 QUALIFIED = ("Yes", "No", "Ignored")    # Ignored = qualification not discussed; only No is left out of Stats
 
 
@@ -49,8 +56,15 @@ def _pick(value, choices):
 
 
 def parse_classification(result):
+    """The review's answers. Not Sales and Sale Type None always go together: if the AI gives one
+    without the other, both are set to no sale (a voicemail stays Not Relevant)."""
     levels = ("High", "Medium", "Low")
-    return {"outcome": _pick(result.get("Outcome"), OUTCOMES),
+    outcome, sale_type = _pick(result.get("Outcome"), OUTCOMES), _pick(result.get("Sale Type"), SALE_TYPES)
+    if outcome == "Not Sales":
+        sale_type = NO_SALE
+    elif sale_type == NO_SALE and outcome not in (None, "Not Relevant"):
+        outcome = "Not Sales"
+    return {"outcome": outcome, "sale_type": sale_type,
             "evidence": result.get("Evidence"),
             "confidence": _pick(result.get("Confidence"), levels),
             "purpose": _pick(result.get("Purpose"), PURPOSES),
@@ -144,7 +158,7 @@ def process_call(engine, client, prompts, call_id, overwrite=False, review=True,
             return None
     if not analyse:
         return outcome
-    if outcome == "Not Relevant":
+    if outcome in NO_TOOL_REVIEW:
         if overwrite:  # an earlier analysis no longer applies
             with engine.begin() as conn:
                 conn.execute(analyses.delete().where(analyses.c.call_id == call_id))
@@ -177,11 +191,11 @@ def pending_call_ids(engine, prompts, model, min_duration=0, limit=None, start=N
         return exists().where(and_(table.c.call_id == calls.c.call_id,
                                    table.c.prompt_version == version, table.c.model == model))
 
-    # no tool analysis for Not Relevant or On Board conversations
+    # no tool analysis for Not Relevant, Not Sales or On Board conversations
     not_relevant = exists().where(and_(classifications.c.call_id == calls.c.call_id,
                                        classifications.c.prompt_version == prompts["classify"]["version"],
                                        classifications.c.model == model,
-                                       or_(classifications.c.outcome == "Not Relevant",
+                                       or_(classifications.c.outcome.in_(NO_TOOL_REVIEW),
                                            classifications.c.purpose == ON_BOARD)))
     needs = or_(not_(has(classifications, prompts["classify"]["version"])),
                 and_(not_(not_relevant), not_(has(analyses, prompts["analyse"]["version"]))))

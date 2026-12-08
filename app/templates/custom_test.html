@@ -30,6 +30,7 @@
     </div>
     <div class="row"><div><b>Call purpose</b>
       {% for p in purposes if p != 'On Board' %}<label class="inline-choice"><input type="checkbox" name="purpose" value="{{ p }}" {% if p in default_purposes %}checked{% endif %}> {{ p }}</label>{% endfor %}
+      <span class="note">(none ticked = every sales conversation; Not Sales and Not Relevant calls are always left out)</span>
     </div></div>
     <div class="row">
       {% set off = 'disabled' if status.running else '' %}

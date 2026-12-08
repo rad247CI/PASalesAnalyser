@@ -57,7 +57,7 @@ def compare_versions(engine, base, new):
 def purpose_vs_history(engine, version):
     """AI purpose against what the data says about the lead: a rough check that the purposes are credible.
 
-    A Pitch should mostly be a lead's first conversation; Follow Up, Remarketing and On Board mostly later ones.
+    A Sales Enquiry should mostly be a lead's first conversation; Sales Follow Up, Win Back and Onboarding mostly later ones.
     The data only starts at the first imported call, so a lead pitched before then looks 'first' here.
     """
     with engine.connect() as conn:

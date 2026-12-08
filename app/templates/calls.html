@@ -11,7 +11,8 @@
     <div class="tile" title="CRM sale recorded on or after the call (a later cancellation still counts)."><b>{{ counts.crm_sold }}</b><span>CRM: Sold</span></div>
     <div class="tile" title="AI assessment marked Committed; not a confirmed CRM sale."><b>{{ counts.by_outcome.get('Committed', 0) }}</b><span>AI review: Sale</span></div>
     <div class="tile"><b>{{ counts.by_outcome.get('Buy In', 0) }}</b><span>AI Review: Buy In</span></div>
-    <div class="tile" title="Why each reviewed conversation was made, from the AI review."><b class="purpose-counts">{{ counts.by_purpose.get('Pitch', 0) }} / {{ counts.by_purpose.get('Follow Up', 0) }} / {{ counts.by_purpose.get('Remarketing', 0) }} / {{ counts.by_purpose.get('On Board', 0) }}</b><span>Pitch / Follow Up / Remarketing / On Board</span></div>
+    <div class="tile" title="Why each reviewed conversation was made, from the AI review."><b class="purpose-counts">{{ counts.by_purpose.get('Sales Enquiry', 0) }} / {{ counts.by_purpose.get('Sales Follow Up', 0) }} / {{ counts.by_purpose.get('Win Back', 0) }}</b><span>Sales Enquiry / Sales Follow Up / Win Back</span></div>
+    <div class="tile" title="What was being sold, from the AI review."><b class="sale-type-counts">{{ counts.by_sale_type.get('New Business', 0) }} / {{ counts.by_sale_type.get('Upsell', 0) }} / {{ counts.by_sale_type.get('Retention', 0) }}</b><span>New Business / Upsell / Retention</span></div>
   </div>
 </section>
 {% if counts.first %}<p class="note">Calls from {{ counts.first|dt }} to {{ counts.last|dt }}.</p>{% endif %}
@@ -38,15 +39,21 @@
   <label>AI outcome
     <select name="outcome">
       <option value="">Any</option>
-      {% for o in ['Committed', 'Buy In', 'Follow Up', 'No Commitment', 'Not Relevant'] %}<option {% if args.get('outcome') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      {% for o in outcomes %}<option {% if args.get('outcome') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
       <option value="none" {% if args.get('outcome') == 'none' %}selected{% endif %}>Not analysed</option>
     </select>
   </label>
   <label>Purpose
     <select name="purpose">
       <option value="">Any</option>
-      {% for o in ['Pitch', 'Follow Up', 'Remarketing', 'On Board', 'Other'] %}<option {% if args.get('purpose') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      {% for o in purposes %}<option {% if args.get('purpose') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
       <option value="none" {% if args.get('purpose') == 'none' %}selected{% endif %}>Not reviewed</option>
+    </select>
+  </label>
+  <label>Sale type
+    <select name="sale_type">
+      <option value="">Any</option>
+      {% for o in sale_types %}<option {% if args.get('sale_type') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
     </select>
   </label>
   <label>Qualified
@@ -64,7 +71,7 @@
 <div class="scroll">
 <table>
   <tr>
-    <th>Date</th><th>Duration</th><th>Direction</th><th>Lead</th><th>Purpose</th><th>AI outcome</th>
+    <th>Date</th><th>Duration</th><th>Direction</th><th>Lead</th><th>Purpose</th><th>Sale type</th><th>AI outcome</th>
     <th>Hunting</th><th>Closes</th><th>Leaving</th><th>Anchored</th><th>Echoes</th>
   </tr>
   {% for r in rows %}
@@ -72,6 +79,7 @@
     <td><a href="{{ url_for('main.call_detail', call_id=r.call_id) }}">{{ r.started_at|dt }}</a></td>
     <td>{{ r.duration_s }}s{% if r.conv_calls > 1 %} <span class="note">({{ r.conv_calls }} calls)</span>{% endif %}</td><td>{{ r.direction }}</td><td>{{ r.lead_id or '' }}</td>
     <td>{{ r.purpose or '' }}</td>
+    <td>{{ r.sale_type or '' }}</td>
     <td>{{ r.outcome or '' }}</td>
     <td>{{ r.hunting if r.hunting is not none else '' }}</td>
     <td>{{ r.closes_total if r.closes_total is not none else '' }}</td>

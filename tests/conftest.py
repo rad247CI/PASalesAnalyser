@@ -35,8 +35,9 @@ class FakeClient:
     """Stands in for OpenAI: answers each prompt with fixed JSON."""
     model = "fake-model"
 
-    def __init__(self, outcome="Follow Up", hunting=2, purpose="Pitch", qualified="Yes"):
+    def __init__(self, outcome="Follow Up", hunting=2, purpose="Sales Enquiry", qualified="Yes", sale_type="New Business"):
         self.outcome, self.hunting, self.purpose, self.calls = outcome, hunting, purpose, 0
+        self.sale_type = sale_type
         self.qualified = qualified
 
     def ready(self):
@@ -46,7 +47,7 @@ class FakeClient:
         self.calls += 1
         if '"Outcome"' in prompt:
             return {"Outcome": self.outcome, "Evidence": "call me", "Confidence": "High",
-                    "Purpose": self.purpose, "Purpose Evidence": "as we discussed", "Purpose Confidence": "Medium",
+                    "Purpose": self.purpose, "Purpose Evidence": "as we discussed", "Purpose Confidence": "Medium", "Sale Type": self.sale_type,
                     "Qualified": self.qualified, "Qualified Evidence": "we can help"}
         result = {f.key: list(f.values)[0] for f in AI_FIELDS}
         listed = re.search(r"Questions to classify: (.*)$", transcript).group(1).split(", ")

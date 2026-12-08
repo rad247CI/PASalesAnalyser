@@ -93,7 +93,7 @@ def benjamini_hochberg(pvalues):
 
 def build_dataset(engine, start=None, end=None, direction=None, min_duration=0, unit="call",
                   success=("Committed",), compare=None, people=None, exclude_people=False,
-                  per_10_minutes=False, tool_filter=None, success_source="ai", purposes=None,
+                  per_10_minutes=False, tool_filter=None, success_source="ai", purposes=None, sale_types=None,
                   purpose_confidence=None, exclude_unqualified=True, custom=None, custom_tools=None,
                   custom_filter=None):
     """One row per conversation (or per lead) with numeric behaviour columns and 'outcome' (1/0).
@@ -112,10 +112,12 @@ def build_dataset(engine, start=None, end=None, direction=None, min_duration=0, 
     out. success/compare are ignored for "sale".
     purposes: keep only conversations the AI review gave one of these purposes (None/empty = all,
     including conversations reviewed before purpose was added).
+    sale_types: keep only conversations the AI review gave one of these Sale Types, e.g. ("Upsell",)
+    (None/empty = all: new business, upsells and retention together).
     purpose_confidence: keep only conversations whose purpose the AI gave at one of these confidence
     levels, e.g. ("High",) (None = any).
     exclude_unqualified: leave out conversations the AI review marked Qualified = No (the matter was
-    not one Marshall Freeman could take on), so they never count as a fail. Yes and Ignored (not
+    not one Pay Advantage can serve), so they never count as a fail. Yes and Ignored (not
     discussed) stay in. On by default; the Stats
     page always uses it. Conversations reviewed before this was added are kept.
     custom: {column: {call_id: value}} answers to custom tests (custom.py), added as columns.
@@ -146,6 +148,8 @@ def build_dataset(engine, start=None, end=None, direction=None, min_duration=0, 
     q = select(*cols).select_from(joined)
     if purposes:
         q = q.where(c.c.purpose.in_(tuple(purposes)))
+    if sale_types:
+        q = q.where(c.c.sale_type.in_(tuple(sale_types)))
     if purpose_confidence:
         q = q.where(c.c.purpose_confidence.in_(tuple(purpose_confidence)))
     if ON_BOARD not in (purposes or ()):      # calls after a sale are not selling: left out unless chosen

@@ -2,6 +2,17 @@
 
 **Forked from [MF Sales Analyser](https://github.com/rad247CI/MFSalesAnalyser) (MFSA) at commit 7ad5480, 8 December 2026, without its git history.** This repo is the version for PA. MFSA is left unchanged. Until the PA changes land, the rest of this README, the prompts and the sample text in the tests still describe Marshall Freeman. PA has its own Replit app, its own database and its own secrets. Never point it at MFSA's `DATABASE_URL`, and never copy Marshall Freeman call data into this repo.
 
+## PA's AI review (draft, not yet run on real calls)
+
+Pay Advantage's calls are mostly support calls, so the review (`prompts/classify_call.txt`) gives each conversation four answers:
+
+- **Purpose:** Sales Enquiry, Sales Follow Up, Win Back, Onboarding, Client Support, Payer Support, Payment Check, Cancellation or Other.
+- **Sale Type:** New Business (every sales purpose), Upsell (an existing client adding a paid product or feature), Retention (a client wanting to close their account) or None.
+- **Outcome:** Committed, Buy In, Follow Up or No Commitment, defined for each sale type. New Business is Committed when the prospect starts or submits the application on the call, or says they already have. Not Relevant means no meaningful conversation; Not Sales means sale type None. Not Sales and None always go together.
+- **Qualified:** whether Pay Advantage can serve them.
+
+Only sales conversations (sale type not None) get the tool review and custom tests. On the Stats page each sample has a **Sale type** filter: none ticked counts new business, upsells and retention together, or tick one to analyse it on its own. The Calls page shows and filters by sale type. The analysis prompt (`prompts/analyse_all_sales.txt`) is still MFSA's.
+
 *Text inherited from MFSA:* Analyses Marshall Freeman sales call transcripts for the influence techniques first built in Mia-3, and tests which behaviours are linked to the Prospect committing or buying in on the call.
 
 **Status:** first working version. The app imports calls, runs the AI analysis and shows reports and stats. The prompts are drafts and have not yet been run on real calls.

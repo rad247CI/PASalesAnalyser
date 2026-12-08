@@ -37,6 +37,10 @@
       {% for o in purposes %}<label class="inline-choice"><input type="checkbox" name="s{{ i }}_purpose" value="{{ o }}" {% if o in s.purposes %}checked{% endif %}> {{ o }}</label>{% endfor %}
       <span class="note">(none ticked = all calls, including ones reviewed before purpose was added)</span>
     </div>
+    <div><b>Sale type</b>
+      {% for o in sale_types %}<label class="inline-choice"><input type="checkbox" name="s{{ i }}_sale_type" value="{{ o }}" {% if o in s.sale_types %}checked{% endif %}> {{ o }}</label>{% endfor %}
+      <span class="note">(none ticked = all sales together: new business, upsells and retention)</span>
+    </div>
     {% if custom_choices %}
     <label>Custom test answer
       <select name="s{{ i }}_custom">

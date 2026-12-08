@@ -1,6 +1,6 @@
 """Calls after a CRM sale are On Board, and need no AI review or tool analysis.
 
-A call sequence is Pitch or Remarketing, then any Follow Ups, then On Board. Once the CRM records a
+A call sequence is Sales Enquiry or Win Back, then any Sales Follow Ups, then On Board. Once the CRM records a
 sale on a lead, every later conversation on the same lead ID must be On Board. The sale is either:
   - the lead's DateSold, for conversations on a later (Sydney) day (DateSold has no time, so a
     conversation on the sale day itself is not assumed to be after it); or
@@ -41,7 +41,7 @@ def prior_sale(conn, call_id):
 # ended with a next step (Follow Up); a longer gap means the matter went quiet (No Commitment).
 # 21 days: in Ryan's data a lead's next conversation comes steadily for about three weeks, then falls away.
 FOLLOW_UP_DAYS = 21
-SELLING = ("Pitch", "Follow Up", "Remarketing")
+SELLING = ("Sales Enquiry", "Sales Follow Up", "Win Back")
 
 
 def has_crm_data(conn):

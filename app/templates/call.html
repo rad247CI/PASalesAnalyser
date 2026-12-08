@@ -26,6 +26,10 @@
       <p><b>{{ classification.purpose }}</b> ({{ classification.purpose_confidence or '?' }} confidence)</p>
       <p class="quote">{{ classification.purpose_evidence }}</p>
     {% else %}<p class="note">Not reviewed for purpose yet.</p>{% endif %}
+    {% if classification and classification.sale_type %}
+      <h2>Sale type</h2>
+      <p><b>{{ classification.sale_type }}</b></p>
+    {% endif %}
     {% if classification and classification.qualified %}
       <h2>Qualified</h2>
       <p><b>{{ classification.qualified }}</b></p>

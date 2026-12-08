@@ -561,18 +561,18 @@ def test_ai_review_records_purpose_with_the_outcome(app, logged_in):
     import_csv(app.engine, csv_text([make_row(1, lead_id="L1"), make_row(2, lead_id="L2")]))
     prompts = load_prompts()
     first, second = pending_call_ids(app.engine, prompts, "fake-model", review=False)
-    fake = FakeClient(outcome="Committed", purpose="Follow Up")
+    fake = FakeClient(outcome="Committed", purpose="Sales Follow Up")
     assert process_call(app.engine, fake, prompts, first, review=True, analyse=False) == "Committed"
-    process_call(app.engine, FakeClient(purpose="Remarketing"), prompts, second, review=True, analyse=False)
+    process_call(app.engine, FakeClient(purpose="Win Back"), prompts, second, review=True, analyse=False)
     assert fake.calls == 1                                  # one AI call gives both outcome and purpose
     with app.engine.connect() as conn:
         row = conn.execute(select(classifications).where(classifications.c.call_id == first)).mappings().one()
-    assert (row["outcome"], row["purpose"], row["purpose_confidence"]) == ("Committed", "Follow Up", "Medium")
+    assert (row["outcome"], row["purpose"], row["purpose_confidence"]) == ("Committed", "Sales Follow Up", "Medium")
     assert row["purpose_evidence"] == "as we discussed"
-    page = logged_in.get("/calls?purpose=Follow+Up").get_data(as_text=True)
-    assert "<td>Follow Up</td>" in page and "<td>Remarketing</td>" not in page
+    page = logged_in.get("/calls?purpose=Sales+Follow+Up").get_data(as_text=True)
+    assert "<td>Sales Follow Up</td>" in page and "<td>Win Back</td>" not in page
     assert "1 conversations" in page
-    assert "Not reviewed" in page and "Pitch / Follow Up / Remarketing / On Board" in page
+    assert "Not reviewed" in page and "Sales Enquiry / Sales Follow Up / Win Back" in page
     assert "as we discussed" in logged_in.get(f"/calls/{first}").get_data(as_text=True)
     assert "purpose,purpose_confidence" in logged_in.get("/calls/export.csv").get_data(as_text=True).splitlines()[0]
     assert "purpose_review" not in logged_in.get("/analyse").get_data(as_text=True)
@@ -605,10 +605,10 @@ def test_purpose_vs_lead_history(app):
     import_csv(app.engine, csv_text(rows))
     prompts = load_prompts()
     for cid in pending_call_ids(app.engine, prompts, "fake-model", review=True, analyse=False):
-        process_call(app.engine, FakeClient(purpose="Pitch"), prompts, cid, review=True, analyse=False)
+        process_call(app.engine, FakeClient(purpose="Sales Enquiry"), prompts, cid, review=True, analyse=False)
     h = purpose_vs_history(app.engine, prompts["classify"]["version"])
-    assert h["total"] == 3 and h["rows"] == ["Pitch"]
-    assert h["table"][("Pitch", "No lead ID")] == 1
+    assert h["total"] == 3 and h["rows"] == ["Sales Enquiry"]
+    assert h["table"][("Sales Enquiry", "No lead ID")] == 1
     assert h["confidence"] == {"Medium": 3}
 
 
@@ -619,11 +619,11 @@ def test_stats_sample_can_be_limited_to_a_purpose(app):
     ids = pending_call_ids(app.engine, prompts, "fake-model")
     for n, cid in enumerate(ids):
         process_call(app.engine, FakeClient(outcome="Committed" if n % 2 else "Follow Up",
-                                            purpose="Pitch" if n < 3 else "Follow Up"), prompts, cid)
+                                            purpose="Sales Enquiry" if n < 3 else "Sales Follow Up"), prompts, cid)
     everyone = st.build_dataset(app.engine, success=("Committed",))
-    pitches = st.build_dataset(app.engine, success=("Committed",), purposes=["Pitch"])
+    pitches = st.build_dataset(app.engine, success=("Committed",), purposes=["Sales Enquiry"])
     assert len(everyone) == 4 and len(pitches) == 3
-    assert len(st.build_dataset(app.engine, success=("Committed",), purposes=["Pitch", "Follow Up"])) == 4
+    assert len(st.build_dataset(app.engine, success=("Committed",), purposes=["Sales Enquiry", "Sales Follow Up"])) == 4
     assert len(st.build_dataset(app.engine, success=("Committed",), purpose_confidence=("Medium", "High"))) == 4
     assert len(st.build_dataset(app.engine, success=("Committed",), purpose_confidence=("High",))) == 0
 
@@ -691,10 +691,14 @@ def test_committed_without_crm_sale_is_checked_against_the_next_call(app, logged
     ids = sorted(pending_call_ids(app.engine, prompts, "fake-model", review=True, analyse=False),
                  key=lambda cid: app.engine.connect().execute(select(calls.c.started_at)
                                                               .where(calls.c.call_id == cid)).scalar())
-    for cid, purpose, outcome in zip(ids, ["Pitch", "Follow Up", "Pitch", "On Board", "Pitch"],
+    for cid, purpose, outcome in zip(ids, ["Sales Enquiry", "Sales Follow Up", "Sales Enquiry", "On Board", "Sales Enquiry"],
                                      ["Committed", "Follow Up", "Committed", "Committed", "Committed"]):
         process_call(app.engine, FakeClient(outcome=outcome, purpose=purpose), prompts, cid, review=True,
                      analyse=False)
+        if purpose == "On Board":           # set by code after a CRM sale, never an AI answer
+            with app.engine.begin() as conn:
+                conn.execute(classifications.update().where(classifications.c.call_id == cid)
+                             .values(purpose="On Board"))
     from app.importer import assign_conversations
     from app.sequence import correct_committed
     with app.engine.begin() as conn:
@@ -713,7 +717,7 @@ def test_committed_without_crm_sale_is_checked_against_the_next_call(app, logged
         assert correct_committed(conn) == 0
         assert conn.execute(select(classifications.c.outcome, classifications.c.ai_outcome)
                             .where(classifications.c.call_id == ids[0])).one() == ("Committed", None)
-        conn.execute(classifications.update().where(classifications.c.call_id == ids[1]).values(purpose="Follow Up"))
+        conn.execute(classifications.update().where(classifications.c.call_id == ids[1]).values(purpose="Sales Follow Up"))
         conn.execute(calls.update().where(calls.c.started_at == datetime(2026, 5, 2, 1)).values(
             started_at=datetime(2026, 5, 30, 1)))                 # next call 29 days later
         correct_committed(conn)
@@ -749,7 +753,7 @@ def test_crm_result_against_ai_outcome_finds_missed_sales(app, logged_in):
 
 
 def test_stats_page_has_purpose_confidence(logged_in):
-    page = logged_in.get("/stats?mode=behaviours&s1_purpose=Pitch&s1_purpose_conf=high").get_data(as_text=True)
+    page = logged_in.get("/stats?mode=behaviours&s1_purpose=Sales+Enquiry&s1_purpose_conf=high").get_data(as_text=True)
     assert 'name="s1_purpose_conf"' in page and 'value="high" selected' in page
 
 
@@ -861,11 +865,48 @@ def test_without_crm_data_ai_committed_is_never_corrected_and_stats_says_so(app,
     prompts = load_prompts()
     with app.engine.connect() as conn:
         first, second = conn.execute(select(calls.c.call_id).order_by(calls.c.started_at)).scalars().all()
-    process_call(app.engine, FakeClient(outcome="Committed", purpose="Pitch"), prompts, first, review=True)
-    process_call(app.engine, FakeClient(outcome="Follow Up", purpose="Pitch"), prompts, second, review=True)
+    process_call(app.engine, FakeClient(outcome="Committed", purpose="Sales Enquiry"), prompts, first, review=True)
+    process_call(app.engine, FakeClient(outcome="Follow Up", purpose="Sales Enquiry"), prompts, second, review=True)
     with app.engine.begin() as conn:
         assert not has_crm_data(conn) and committed_checks(conn) == [] and correct_committed(conn) == 0
         outcome = conn.execute(select(classifications.c.outcome).where(classifications.c.call_id == first)).scalar()
     assert outcome == "Committed"
     page = logged_in.get("/stats?mode=behaviours").get_data(as_text=True)
     assert 'name="success" value="ai" checked' in page and "no CRM sale data imported yet" in page
+
+
+def test_not_sales_and_sale_type_none_always_go_together():
+    from app.analysis import parse_classification
+    def both(outcome, sale_type):
+        c = parse_classification({"Outcome": outcome, "Sale Type": sale_type})
+        return c["outcome"], c["sale_type"]
+    assert both("Not Sales", "None") == ("Not Sales", "None")
+    assert both("Committed", "None") == ("Not Sales", "None")           # nothing sold: no sales outcome
+    assert both("Not Sales", "Upsell") == ("Not Sales", "None")
+    assert both("Not Relevant", "None") == ("Not Relevant", "None")     # a voicemail stays Not Relevant
+    assert both("Buy In", "Upsell") == ("Buy In", "Upsell")
+
+
+def test_sale_type_drives_tool_review_stats_and_calls_page(app, logged_in):
+    from app import stats as st
+    import_csv(app.engine, csv_text([make_row(i, lead_id=f"L{i}") for i in range(1, 5)]))
+    prompts = load_prompts()
+    ids = pending_call_ids(app.engine, prompts, "fake-model")
+    answers = [("Committed", "Sales Enquiry", "New Business"), ("No Commitment", "Client Support", "Upsell"),
+               ("Committed", "Cancellation", "Retention"), ("Not Sales", "Client Support", "None")]
+    fake_calls = 0
+    for cid, (outcome, purpose, sale_type) in zip(ids, answers):
+        fake = FakeClient(outcome=outcome, purpose=purpose, sale_type=sale_type)
+        assert process_call(app.engine, fake, prompts, cid) == outcome
+        fake_calls += fake.calls
+    assert fake_calls == 7                     # review for all 4, tool review for the 3 sales conversations
+    assert pending_call_ids(app.engine, prompts, "fake-model") == []        # Not Sales needs nothing more
+    everyone = st.build_dataset(app.engine, success=("Committed",))
+    assert len(everyone) == 3 and everyone["outcome"].sum() == 2            # Not Sales is left out
+    upsells = st.build_dataset(app.engine, success=("Committed",), sale_types=["Upsell"])
+    assert len(upsells) == 1 and upsells["outcome"].sum() == 0
+    assert len(st.build_dataset(app.engine, success=("Committed",), sale_types=["New Business", "Retention"])) == 2
+    page = logged_in.get("/stats?mode=behaviours&s1_sale_type=Upsell").get_data(as_text=True)
+    assert 'name="s1_sale_type" value="Upsell" checked' in page
+    page = logged_in.get("/calls?sale_type=Retention").get_data(as_text=True)
+    assert "1 conversations" in page and "<td>Retention</td>" in page and "1 / 1 / 1" in page

@@ -160,7 +160,7 @@ def check_test(form):
 
 def target_ids(engine, test, model, purposes=None, min_duration=0, start=None, end=None, limit=None,
                overwrite=False):
-    """Reviewed selling conversations (not On Board, not Not Relevant) still needing this test's current
+    """Reviewed sales conversations (not On Board, Not Relevant or Not Sales) still needing this test's current
     version (every one with overwrite). With a limit, a random sample of that many (a theory test looks
     across all dates); without one, all of them, newest first."""
     c = latest(classifications)
@@ -169,7 +169,7 @@ def target_ids(engine, test, model, purposes=None, min_duration=0, start=None, e
                                              .outerjoin(conv, conv.c.conv_id == calls.c.call_id))
          .where(calls.c.transcript.isnot(None), is_first_in_conversation(),
                 or_(c.c.purpose.is_(None), c.c.purpose != ON_BOARD),
-                or_(c.c.outcome.is_(None), c.c.outcome != "Not Relevant")))
+                or_(c.c.outcome.is_(None), c.c.outcome.notin_(("Not Relevant", "Not Sales")))))
     if purposes:
         q = q.where(c.c.purpose.in_(tuple(purposes)))
     if min_duration:
