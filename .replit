@@ -1,4 +1,4 @@
-modules = ["python-3.12", "web", "postgresql-16"]
+modules = ["python-3.12", "web"]
 run = "pip install -q -r requirements.txt && python main.py"
 entrypoint = "main.py"
 
