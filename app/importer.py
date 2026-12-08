@@ -4,8 +4,11 @@ Two layouts are accepted:
   - headerless, 24 columns (the first extract): 0 salesperson, 1 start, 2 end, 3 duration (s),
     4 direction, 5 phone, 6 lead ID, 23 transcript;
   - with a header row (later extracts): the same fields found by column name, wherever they are
-    (SalesPerson, CallStarted, CallEnded, CallDurationInSeconds, CallDirection, ExternalPhone,
-    LeadEntityID, TranscriptionText).
+    (SalesPerson or UserName, CallStarted, CallEnded, CallDurationInSeconds, CallDirection, ExternalPhone,
+    TranscriptionText, and LeadEntityID when present). PA's export (UserName, UserID, CallStarted,
+    CallEnded, CallDurationInSeconds, CallDirection, ExternalPhone, TranscriptionText) has no lead ID
+    and no sale columns; UserID is ignored. "anonymous" numbers have no digits, so they get no phone
+    hash and are never joined to other calls.
 Sale details are also read where present: HasSale, ValidSale, SaleAfterCall, DateSold, SaleAmount and
 SaleCancelled (columns 11, 12, 13, 17, 19 and 20 in the headerless layout). Other columns, such as wrap
 codes and industry, are ignored.
@@ -34,18 +37,24 @@ SALE_HEADER_NAMES = {"has_sale": "hassale", "valid_sale": "validsale", "sale_aft
                      "date_sold": "datesold", "sale_amount": "saleamount", "sale_cancelled": "salecancelled"}
 SALE_FIELDS = ("has_sale", "valid_sale", "sale_after_call", "date_sold", "sale_cancelled", "sale_amount_text",
                "sale_amount", "sale_amount_2")
-HEADER_NAMES = {"salesperson": "salesperson", "start": "callstarted", "end": "callended",
-                "duration": "calldurationinseconds", "direction": "calldirection", "phone": "externalphone",
-                "lead_id": "leadentityid", "transcript": "transcriptiontext"}
+# Each field's accepted header names, in order of preference. PA's export calls the salesperson UserName.
+HEADER_NAMES = {"salesperson": ("salesperson", "username"), "start": ("callstarted",), "end": ("callended",),
+                "duration": ("calldurationinseconds",), "direction": ("calldirection",),
+                "phone": ("externalphone",), "transcript": ("transcriptiontext",)}
+# Optional: PA's export has no lead ID, so calls are joined into conversations by phone number alone.
+OPTIONAL_HEADER_NAMES = {"lead_id": "leadentityid", **SALE_HEADER_NAMES}
 
 
 def header_columns(row):
     """Column positions from a header row, or None if the row is not a recognised header."""
     names = [c.strip().lstrip("\ufeff").lower() for c in row]
-    if not all(n in names for n in HEADER_NAMES.values()):
-        return None
-    found = {key: names.index(name) for key, name in HEADER_NAMES.items()}
-    found.update({key: names.index(name) for key, name in SALE_HEADER_NAMES.items() if name in names})
+    found = {}
+    for key, options in HEADER_NAMES.items():
+        match = next((n for n in options if n in names), None)
+        if match is None:
+            return None
+        found[key] = names.index(match)
+    found.update({key: names.index(name) for key, name in OPTIONAL_HEADER_NAMES.items() if name in names})
     return found
 
 
@@ -141,7 +150,7 @@ def parse_rows(text: str, source_file: str = None):
                 "direction": _clean(row[col["direction"]]),
                 "phone": None,   # the number itself is not stored; it is still part of the call ID below
                 "phone_hash": hash_phone(row[col["phone"]]),
-                "lead_id": _clean(row[col["lead_id"]]),
+                "lead_id": _clean(row[col["lead_id"]]) if "lead_id" in col else None,
                 "transcript": _clean(row[col["transcript"]]),
                 **_sale_fields(row, col),
                 "source_file": source_file,

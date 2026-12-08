@@ -817,3 +817,30 @@ def test_call_page_shows_tagged_sentences(app, logged_in):
     process_call(app.engine, FakeClient(hunting=1), prompts, cid)
     page = logged_in.get(f"/calls/{cid}").get_data(as_text=True)
     assert "Questions and mirrors" in page and "What made you come to us?" in page and "hunting" in page
+
+
+def test_pa_export_layout_imports_without_lead_id_or_sale_columns(app):
+    """PA's export: UserName (not SalesPerson), a UserID column, no LeadEntityID and no sale columns."""
+    header = ["UserName", "UserID", "CallStarted", "CallEnded", "CallDurationInSeconds", "CallDirection",
+              "ExternalPhone", "TranscriptionText"]
+    text = "external: Hello?  internal: Hi, Alex calling. How are you?  external: Good."
+    rows = [header,
+            ["Alex P", "1000001", "2026-07-06 02:04:53.000", "2026-07-06 02:06:01.000", "68", "outbound",
+             "+61 400 000 001", text],
+            ["Alex P", "1000001", "2026-07-06 02:30:00.000", "2026-07-06 02:31:00.000", "60", "inbound",
+             "0400 000 001", text],                       # same number, same Sydney day: one conversation
+            ["Sam Q", "1000002", "2026-07-06 03:00:00.000", "2026-07-06 03:02:00.000", "120", "inbound",
+             "anonymous", text],
+            ["Sam Q", "1000002", "2026-07-06 03:10:00.000", "2026-07-06 03:12:00.000", "120", "inbound",
+             "anonymous", text]]                          # withheld numbers are never joined
+    result = import_csv(app.engine, csv_text(rows))
+    assert result["inserted"] == 4 and result["skipped"] == 0 and result["merged"] == 1
+    with app.engine.connect() as conn:
+        got = conn.execute(select(calls.c.salesperson, calls.c.lead_id, calls.c.phone_hash, calls.c.has_sale,
+                                  calls.c.conversation_id).order_by(calls.c.started_at)).all()
+    assert [g.salesperson for g in got] == ["Alex P", "Alex P", "Sam Q", "Sam Q"]
+    assert all(g.lead_id is None and g.has_sale is None for g in got)
+    assert got[0].phone_hash and got[0].phone_hash == got[1].phone_hash
+    assert got[2].phone_hash is None and got[3].phone_hash is None
+    assert len({g.conversation_id for g in got}) == 3
+    assert import_csv(app.engine, csv_text(rows))["inserted"] == 0      # re-import adds nothing
