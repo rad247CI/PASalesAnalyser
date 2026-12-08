@@ -1,0 +1,3 @@
+- [Preview port diagnosis](preview-port.md) — distinguish the working no-port URL from Replit's failing explicit-port Preview address.
+- [AI sale terminology](ai-sale-terminology.md) — the user defines Committed as “AI review: Sale”, distinct from CRM sales.
+- [Pitch definition](pitch-definition.md) — a pitch is a new enquiry; extra calls are follow-ups or remarketing to old enquiries.

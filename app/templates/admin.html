@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Admin</h1>
+<section class="card">
+  <h2>Users</h2>
+  <table>
+    <tr><th>Email</th><th>Created</th><th>Last login</th><th>Set password</th><th></th></tr>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.email }}</td><td>{{ u.created_at|dt }}</td><td>{{ u.last_login|dt }}</td>
+      <td>
+        <form method="post" action="{{ url_for('main.admin_set_password', user_id=u.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="password" name="password" placeholder="New password" minlength="10" required>
+          <button type="submit" class="secondary">Set</button>
+        </form>
+      </td>
+      <td>
+        {% if u.id != g.user.id %}
+        <form method="post" action="{{ url_for('main.admin_delete_user', user_id=u.id) }}" class="inline"
+              onsubmit="return confirm('Delete {{ u.email }}?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="danger">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>Add a user</h2>
+  <form method="post" action="{{ url_for('main.admin_add_user') }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email <input type="email" name="email" required></label>
+    <label>Password <input type="password" name="password" minlength="10" required></label>
+    <button type="submit">Add</button>
+  </form>
+  <p class="note">Every user has full access. Share the password with them directly; they can change it under their account.</p>
+</section>
+<section class="card">
+  <h2>Data</h2>
+  <p><a class="button secondary" href="{{ url_for('main.admin_export') }}">Export all data (.zip)</a></p>
+  <p class="note">One CSV per table: calls (with transcripts), analyses and classifications (every stored result, each marked with its prompt version and model) and errors. Export before re-running with Overwrite, so the earlier results can be compared.</p>
+</section>
+{% endblock %}

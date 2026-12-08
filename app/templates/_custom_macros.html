@@ -1,0 +1,61 @@
+{% macro test_form(action, test, kinds, qtypes, button) %}
+<form method="post" action="{{ action }}" class="custom-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <label>Name <input type="text" name="name" maxlength="120" value="{{ test.name if test else '' }}" placeholder="e.g. Prospect's Because" required></label>
+    <label>Kind
+      <select name="kind" class="kind-select">
+        {% for k, text in kinds.items() %}<option value="{{ k }}" {% if test and test.kind == k %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label><span class="for-ai">Question for the AI</span><span class="for-phrase">Phrases to look for, one per line (any of them counts)</span>
+    <textarea name="question" rows="5" style="width: 100%" placeholder="AI picks one answer, e.g.: What matters most to the Prospect in how the debt is collected, as they said it themselves?&#10;AI counts, e.g.: How many times did the Salesperson ask how important something is to the Prospect?&#10;Phrase count, e.g.: how important">{{ test.question if test else '' }}</textarea>
+  </label>
+  <label class="for-choice">Answers, one per line (the AI must pick one)
+    <textarea name="options" rows="4" style="width: 100%" placeholder="Relationship&#10;Reputation&#10;Revenge&#10;Not found">{{ test.options if test and test.options else '' }}</textarea>
+  </label>
+  <label class="for-phrase">Only sentences the tool review gave this question type
+    <select name="qtype">
+      <option value="">(any sentence)</option>
+      {% for q in qtypes %}<option value="{{ q }}" {% if test and test.qtype == q %}selected{% endif %}>{{ q }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">{{ button }}</button>
+</form>
+<script>
+  document.querySelectorAll('.custom-form').forEach(form => {
+    const sel = form.querySelector('.kind-select');
+    const show = () => {
+      const k = sel.value;
+      form.querySelectorAll('.for-choice').forEach(e => e.hidden = k !== 'choice');
+      form.querySelectorAll('.for-phrase').forEach(e => e.hidden = k !== 'phrase');
+      form.querySelectorAll('.for-ai').forEach(e => e.hidden = k === 'phrase');
+    };
+    sel.addEventListener('change', show);
+    show();
+  });
+</script>
+{% endmacro %}
+
+{% macro progress(status) %}
+<div id="custom-progress" class="progress" data-url="{{ url_for('main.custom_progress') }}">
+  <span id="custom-progress-text">{{ status.message or 'No custom test running.' }}{% if status.total %} ({{ status.done }} of {{ status.total }} done, {{ status.failed }} failed){% endif %}</span>
+  {% if status.running %}
+  <form method="post" action="{{ url_for('main.custom_stop') }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary">Stop</button>
+  </form>
+  <script>
+    setInterval(async () => {
+      const el = document.getElementById('custom-progress');
+      const r = await fetch(el.dataset.url);
+      if (!r.ok) return;
+      const s = await r.json();
+      document.getElementById('custom-progress-text').textContent = `${s.message} (${s.done} of ${s.total} done, ${s.failed} failed)`;
+      if (!s.running) location.reload();
+    }, 5000);
+  </script>
+  {% endif %}
+</div>
+{% endmacro %}

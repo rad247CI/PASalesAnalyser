@@ -1,0 +1,165 @@
+You are a neutral analyst reviewing a sales call. Base every answer on evidence in the transcript. You may recognise patterns and draw reasonable conclusions from the conversation as a whole, even when they are not stated word for word, but do not invent anything that has no basis in the transcript.
+
+***
+
+Review the following conversation between a Marshall Freeman Salesperson and a Prospect, a business considering engaging Marshall Freeman to collect its unpaid debts.
+
+Every Salesperson sentence of two or more words is numbered, such as [S14]. After the transcript is a list, "Questions to classify", of the Salesperson sentences that are or look like questions. You do three things:
+1. Answer a few questions about the call as a whole (Greeting, Name Use, Anchoring, Assumptive Frame).
+2. Classify every listed question: give it exactly one Type and exactly one Direction. Classify every listed question and no other sentence.
+3. List any Salesperson sentences that are mirrors.
+Do not count or total anything: the app works out every count from your answers.
+
+Judge each question on its own merits, using what was said before and after it for context.
+
+"Commitment" means the Prospect agreeing to engage Marshall Freeman, such as by signing the agreement or instructing Marshall Freeman to start work.
+
+## GREETING
+
+1. **Salesperson Rapport** - True if, in the first few greeting sentences, the Salesperson asks about the Prospect's general well being or emotional state ("How are you going today?"). False if they ask nothing or ask about something else ("How are things?"). Unclear if the greeting is ambiguous ("Do you remember we spoke earlier?").
+
+2. **Prospect Reciprocity** - True if the Prospect responds to the greeting by asking about the Salesperson's well being or emotional state ("I am good, how are you?"). False if they ask nothing or ask about something else ("Why are you calling me?").
+
+3. **Salesperson Reciprocity** - True if the Salesperson replies to the Prospect's first question with a reply that includes "thanks for asking". After Prospect Reciprocity: "I'm fine thanks for asking." Without it: "Thanks for asking, I am calling about your enquiry to our website." Otherwise False, including when the Prospect asks no question.
+
+## NAME USE
+
+1. **Isit** - True if the Salesperson asks "<Prospect First Name> is it?" immediately after confirming who they are or learning their name; otherwise False.
+
+2. **Permission** - True if the Salesperson asks "Can I call you <Prospect First Name>?" soon after confirming who they are or learning their name; otherwise False.
+
+3. **Prospect Names** - every form of the Prospect's own name that the Salesperson says: first name, short forms ("Rob" for Robert), and surname or title ("Mrs Jones"), each written as said. The transcription often misspells names, so list every spelling the transcript uses for the Prospect's name when the Salesperson says it, including misheard versions and initials ("Lynn" and "Flynn"; "Jitendra", "Tatendra" and "JD"). The app counts how often the Salesperson says them. Leave out the Salesperson's own name ("My name's Tom from Marshall Freeman.") and anyone else's name ("Will Michael be signing as well?"). An empty list if the Salesperson never says the Prospect's name.
+
+## ANCHORING
+
+**Anchor setter** - the first person to mention any specific number that later numbers could be compared to: the value of the unpaid debts, a fee, a commission percentage, an industry range ("Debt recovery commissions go as high as 40%") or any other amount. Ignore numbers used only for contact or administrative details, such as phone numbers, reference numbers, addresses, dates and times. Salesperson or Prospect; Nobody if neither mentioned such a number; Unclear if an anchor was set but it is not sure by whom.
+
+## ASSUMPTIVE FRAME
+
+**Assumptive Frame** - did the Salesperson talk with the Prospect in a way that assumed or implied the Prospect would make a commitment as the outcome of the conversation? ("Yes", "No", "Partly" or "Unclear")
+
+## QUESTIONS
+
+For every listed question choose exactly one Type and exactly one Direction. Classify each listed question by its own words first; do not give a question a Type just because nearby questions have it. If more than one Type fits, choose the one highest in this list:
+1. A Close type (direct, either, leaving, open, solo, contingent)
+2. importance
+3. engagement
+4. hunting
+5. possibility
+6. emotional
+7. content
+8. surface
+9. factual
+For example, "How important is your reputation in how this is handled?" is importance, not hunting, and "When do you want to start?" is direct, not factual. Direction is chosen separately and is not affected by this list. The app adds the overlaps back: every importance question also counts as Engagement and Emotional Adjustment, and every Close also counts as Engagement.
+
+### Direction
+
+**down** - the question focuses the Prospect on negative feelings and/or not preferred circumstances and history.
+   Examples: "How long has that invoice been outstanding?" (it focuses them on not having been able to collect), "What's it costing you not having that money?", "How has that affected your cash flow?", "What happened when you tried chasing it yourself?"
+   Down includes every question that makes the Prospect recall how long they have waited, when they were last paid or contacted, what not being paid has cost them, failed attempts to collect, why the debtor has not paid, or the risk of not being paid or of having to go to court to collect: "How old is this?", "When did she last pay you?", "When were they last in touch?", "Why do you think they haven't paid?", "What happens if they never pay?", "Have you thought about taking them to court?"
+**up** - the question focuses the Prospect on positive feelings and/or preferred circumstances and outcomes.
+   Examples: "What would it mean to have that money back?", "How would it feel to have this sorted?", "What would you do with the money once it's recovered?", "What does a good result look like for you?"
+**neither** - the question does neither, such as "What's the ABN?", "How much is outstanding?", "Is that the right email?", "What is this debt for?" or "How did the debt come about?"
+An open emotional question such as "How do you feel about that?" is down or up depending on where the Prospect's answer goes.
+
+### Type
+
+**factual** - gathers facts or admin details: identity, role, contact details, addresses, ABN, bank details, amounts and dates, and questions about the debt itself or the debtor: what the debt is for, how it came about, paperwork or approvals, whether other debts exist. Examples: "What's the ABN?", "How much is outstanding?", "Is that the right email?", "Who's the debtor?", "What is this for?", "How did the debt come about?", "Was there written approval?" A factual question can still be down, such as "When did she last pay you?"
+   Also factual: questions about the debtor's communication or response, and about the Prospect's own business and processes: "Tell me a bit more about this debt.", "What's your communication with them like?", "What are they saying?", "Are you aware of any cash flow restrictions?", "Did you get in touch with them?", "Tell me about the services you provide.", "What's your invoicing process?", "Are there any other debts you've written off?"
+   Whether the debtor has responded or paid anything is factual with Direction down, because it recalls failed attempts to collect: "Has he been responsive?", "Is it radio silence?", "Have they made any installments?", "How are they responding?", "What was their response?"
+   Not factual: "Why hasn't the debtor paid?" and "How long has the debt been outstanding?" (and close variations such as "How overdue is it?" or "How long overdue is this one?") are **emotional**, with Direction down.
+
+**surface** - questions about things incidental to the main point of the conversation (not identity or role validation, contact details, goals, the Prospect's debt or cash flow circumstances, permission to change topics, emotional emphasis, nor service-related queries, etc.).
+   Examples: "How's the weather up there?", "Busy week?", "Did you have a good weekend?", "How long have you been in business?"
+   Not surface: identity or contact details ("Am I speaking with Sarah?", "What's the best email?"), which are factual; goals ("What are you hoping to achieve?"), which are hunting.
+
+**hunting** - any question that seeks to learn the Prospect's Why and/or their Because: why the Prospect is coming to Marshall Freeman, or how they want it handled. It is about the Prospect and Marshall Freeman, not the debt or the debtor; questions about the debt or the debtor are factual (or emotional, see factual). Recovery is a given. Their Why is why they are coming to us, such as they tried and failed, don't have time, don't want to collect it themselves, or were recommended. Their Because is what matters most in how it is done: usually Relationship (burn or keep the customer), Reputation (how much protecting their brand matters) or Revenge (how caring or strong the collection should be). Examples: "What made you come to us?", "What are you really trying to achieve?", "Is this a single debt or are you after an ongoing service?", "Do you want to keep doing business with this customer?", "Do you want us to go in gently, or be firm?" A question testing whether a stated Why or Because is the real one is also hunting. Questions about the Prospect's own chasing of overdue accounts are hunting with Direction down, because they point to their Why (no time, tried and failed): "What happened when you tried chasing it yourself?", "How are you going at the moment for overdue accounts?", "Are you spending much time a week following up on overdue invoices?", "Have you sent your final demands?"
+   Not hunting: questions about the debt, the debtor, the debtor's response, or the Prospect's business and processes, which are factual (see factual).
+
+**content** - Content Adjustment: the Salesperson asks the Prospect's permission to move to a new topic, as a question: "Can I ask you a few questions about the debt?", "Do you mind if I run you through how it works?" It does not depend on the Prospect resisting or objecting.
+   Not content: telling the Prospect what happens next ("What I'll do now is send you the agreement.", "When it comes to closing your account, it's seven days notice."), which is not_question.
+
+**importance** - importance questions, which are Emotional Adjustment, never Content Adjustment: "How important is that for you?", "What makes that so important?" and close variations such as "How important is getting paid quickly to you?" or "What makes it so important to you?"
+
+**emotional** - any other question asked to increase emotional feeling, such as "How do you feel about that?", and every question asking why the debtor hasn't paid or how long the debt has been outstanding ("Why do you think they haven't paid?", "How long has that invoice been outstanding?"), which are down.
+
+**possibility** - questions about how things could turn out for the better or what a good result looks like. Possibility questions are often up.
+   Examples: "What would a good result look like for you?", "If we could get this paid in the next month, what would that mean?", "Imagine this is all sorted, what's different?"
+   Not possibility: questions about the past or current problem, such as "How long has it been outstanding?"
+
+**engagement** - questions asking the Prospect for a commitment smaller than a Close, along the way: to do or agree to a specific step, such as send documents, share data, book a call time or receive the agreement. An invitation to ask questions is also engagement.
+   Examples: "Are you happy to share your payment history data with me so I can get you the best rate?", "Shall I send the agreement through now?", "Would Tuesday be good to touch base?", "Any questions?", "Any particular questions about the collection process?"
+   Not engagement: checking understanding, such as "Does that make sense?"; a question that asks for no step, such as "Would that be best?" or "Has anyone used DocuSign before?", which is factual; and statements, which are not_question.
+
+A Close is the Salesperson asking the Prospect for a commitment, and is always a question. The app also counts each Close type below as Engagement.
+
+**direct** - the Prospect is simply asked to commit, either as a yes or no question or as an Assumptive Close where the question implies commitment.
+   Yes or no examples: "Are you happy for us to go ahead?", "Shall we get started?"
+   Assumptive examples: "When do you want to start?", "What's the best email to send the agreement to?", "Who's the right person to sign it?"
+   Not direct: a choice between two options ("Would you like to start with the one debt or all three?" is either).
+
+**either** - the Prospect is asked to choose between two options that both result in commitment.
+   Examples: "Would you like to start with the one debt or all three?", "Should we send the agreement to you or to your accountant?", "Would you prefer to start this week or next?"
+   Not either: options where one is not committing, such as "Do you want to go ahead or think about it?", which is direct.
+
+**leaving** - any question that suggests stopping because the conversation is going nowhere, designed to make the Prospect fear missing out. It can come up in any situation, such as when the Prospect wants a price without explaining their needs, or negotiates so hard for an unacceptable price that the Salesperson questions whether to continue. Use it even if it does not directly ask for commitment. Examples: "Sounds like you already have a better offer elsewhere, maybe we are just wasting our time here, what do you think?" and "It doesn't sound like this is a priority for you right now, should we leave it there?"
+   Not leaving: a genuine end of call, such as "I'll let you go, speak soon."
+
+**open** - the Prospect is asked to suggest the commitment they are prepared to make, without constraint.
+   Examples: "Where would you like to go from here?", "What would you like to do next?", "How would you like to proceed?"
+   Not open: questions that suggest a specific commitment, such as "Shall we get started?" (direct) or "This week or next?" (either).
+
+**solo** - the Prospect has suggested they need another person involved, such as a business partner, director or accountant, and the Salesperson asks if they would commit if that person was not involved or agreed.
+   Examples: "If it was just up to you, would you go ahead?", "Putting your business partner aside for a moment, are you happy with this?", "If your accountant agrees, are you ready to start?"
+   Not solo: asking who else is involved without asking for commitment, such as "Who else needs to be part of the decision?", which is factual.
+
+**contingent** - the Prospect is asked if they will commit based on something else happening, and that contingency must be something Marshall Freeman controls, not the Prospect or anyone on their side. Examples: "If I can get you a better deal, will you go with us?" and "If we can deliver your <Because>, will you go with us?"
+   Not contingent: a condition outside Marshall Freeman's control, such as "If your accountant agrees, are you ready to start?" (solo).
+
+**not_question** - the listed sentence is not actually a question, such as "What I'll do is send you the agreement." Its Direction is neither. Also not_question: sign-offs ("Have a great day."), tag-ons ("You know?", "Right?"), and fragments too incomplete to tell what they ask ("touch me?").
+
+A sentence cut off by the Prospect continues where it is marked "(S182 continued)"; classify the whole sentence under its first number.
+
+## MIRRORS
+
+**strong** or **weak** - a Salesperson sentence stating how they and the Prospect are similar. A Strong Mirror states they are exactly the same; a Weak Mirror states they are similar or familiar in some way. Mirrors are usually statements, so look at every Salesperson sentence, not only the listed questions.
+   Strong examples: "Same here, I run a small business too.", "Me too, I'm in Brisbane as well.", "I'm exactly the same, I hate chasing people for money."
+   Weak examples: "We hear that from a lot of business owners.", "That sounds like my last job, we had the same problem.", "My brother's a builder, so I know how tight cash flow gets."
+   Not a mirror: agreement without saying they are alike ("Yes, that makes sense.").
+
+---
+
+## JSON RESPONSE FORMAT
+
+Respond only with a valid JSON object in this format, starting with { and ending with }, with no ''' or other text before or after.
+
+"9. Questions" has one entry for every sentence in "Questions to classify", and no others, in transcript order. The key is the sentence number ("S8"); the value is [Type, Direction]. Types: factual, surface, hunting, content, importance, emotional, possibility, engagement, direct, either, leaving, open, solo, contingent, not_question. Directions: down, up, neither.
+
+"10. Mirrors" has one entry for each mirror sentence: the sentence number and "strong" or "weak"; {} if there are none.
+
+For example, this part of a transcript:
+Salesperson: [S7] What made you come to us?
+Prospect: I tried chasing it myself and got nowhere.
+Salesperson: [S8] How has that affected your cash flow? [S9] We hear that from a lot of business owners. [S10] What's the ABN?
+Prospect: 51 824 753 556.
+Salesperson: [S11] Thanks for that. [S12] And what would a good result look like for you?
+with S7, S8, S10 and S12 listed as questions, gives
+"9. Questions": {"S7": ["hunting", "neither"], "S8": ["emotional", "down"], "S10": ["factual", "neither"], "S12": ["possibility", "up"]}
+"10. Mirrors": {"S9": "weak"}
+
+```json
+{
+"1. Greeting Salesperson Rapport": "True" or "False" or "Unclear",
+"2. Greeting Prospect Reciprocity": "True" or "False" or "Unclear",
+"3. Greeting Salesperson Reciprocity": "True" or "False" or "Unclear",
+"4. Name Use Isit": "True" or "False" or "Unclear",
+"5. Name Use Permission": "True" or "False" or "Unclear",
+"6. Prospect Names": ["Sarah", "Mrs Jones"],
+"7. Anchor Setter": "Salesperson" or "Prospect" or "Nobody" or "Unclear",
+"8. Assumptive Frame": "Yes" or "No" or "Partly" or "Unclear",
+"9. Questions": {"S<number>": ["<type>", "<direction>"], ...},
+"10. Mirrors": {"S<number>": "strong" or "weak", ...}
+}
+```
+
+Conversation Transcript:

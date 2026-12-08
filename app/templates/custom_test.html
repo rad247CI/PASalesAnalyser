@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_custom_macros.html" import test_form, progress %}
+{% block content %}
+<p><a href="{{ url_for('main.custom_page') }}">← Custom tests</a></p>
+<h1>{{ test.name }}</h1>
+<p class="note">{{ kinds[test.kind] }}{% if test.qtype %}, {{ test.qtype }} questions only{% endif %} · wording version {{ version }}</p>
+
+<section class="card">
+  <h2>The test</h2>
+  <p><b>{{ 'Phrases' if test.kind == 'phrase' else 'Question' }}</b></p>
+  <div style="white-space: pre-wrap">{{ test.question }}</div>
+  {% if test.kind == 'choice' %}<p><b>Answers:</b> {{ test.options.splitlines()|map('trim')|reject('equalto', '')|join(', ') }}</p>{% endif %}
+  {% if test.qtype %}<p><b>Only</b> {{ test.qtype }} questions</p>{% endif %}
+  {% if prompt %}
+  <details><summary>The full prompt the AI gets (the transcript follows it)</summary><pre style="white-space: pre-wrap">{{ prompt }}</pre></details>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Run it</h2>
+  {% if test.kind != 'phrase' and not api_ready %}<div class="flash error">Set the <code>OPENAI_API_KEY</code> secret to run AI tests.</div>{% endif %}
+  <p>Runs on reviewed conversations, leaving out On Board and Not Relevant ones. With Max conversations set, it picks that many at random from all dates (500 is enough to see whether an idea is worth following up); blank runs them all. <b>Run [update]</b> skips conversations already answered for this wording, so a stopped run carries on. <b>Run [overwrite]</b> answers them all again and replaces their earlier answers to this test.</p>
+  <form method="post" action="{{ url_for('main.custom_run', test_id=test.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <label>Max conversations <input type="number" name="limit" min="1" placeholder="all" value="{{ '' if test.kind == 'phrase' else 500 }}"></label>
+      <label>Min duration (secs) <input type="number" name="min_duration" min="0" value="120"></label>
+      <label>From <input type="date" name="start"></label>
+      <label>To <input type="date" name="end"></label>
+    </div>
+    <div class="row"><div><b>Call purpose</b>
+      {% for p in purposes if p != 'On Board' %}<label class="inline-choice"><input type="checkbox" name="purpose" value="{{ p }}" {% if p in default_purposes %}checked{% endif %}> {{ p }}</label>{% endfor %}
+    </div></div>
+    <div class="row">
+      {% set off = 'disabled' if status.running else '' %}
+      <button type="submit" name="overwrite" value="0" {{ off }}>Run [update]</button>
+      <button type="submit" name="overwrite" value="1" class="secondary" {{ off }} onclick="return confirm('Answer every conversation in this range again and replace its earlier answers to this test?')">Run [overwrite]</button>
+    </div>
+  </form>
+  {{ progress(status) }}
+</section>
+
+<section class="card">
+  <h2>Answers so far ({{ summary.n }} conversations, current wording)</h2>
+  {% if summary.n %}
+  <table>{% for k, v in summary.spread %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+  <p><a href="{{ url_for('main.custom_export', test_id=test.id) }}">Download all answers (.csv)</a> · use them on the <a href="{{ url_for('main.stats_page') }}">Stats</a> page</p>
+  <h3>Newest answers</h3>
+  <div class="scroll"><table>
+    <tr><th>Call</th><th>When</th><th>Answer</th><th>Evidence</th></tr>
+    {% for r in summary.recent %}
+    <tr><td><a href="{{ url_for('main.call_detail', call_id=r.call_id) }}">{{ r.call_id }}</a></td>
+      <td>{{ r.started_at|dt }}</td>
+      <td>{{ r.answer if r.answer is not none else r.count }}</td>
+      <td>{{ r.evidence }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p>No answers yet. Run it on a few conversations above.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Edit</h2>
+  <p class="note">Changing the wording starts a fresh set of answers: Stats uses only answers to the current wording, and the earlier ones are kept.</p>
+  {{ test_form(url_for('main.custom_edit', test_id=test.id), test, kinds, qtypes, 'Save changes') }}
+  <form method="post" action="{{ url_for('main.custom_delete', test_id=test.id) }}" onsubmit="return confirm('Delete this test and all its answers? This cannot be undone.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary">Delete test</button>
+  </form>
+</section>
+{% endblock %}

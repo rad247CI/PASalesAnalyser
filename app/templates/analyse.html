@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Process</h1>
+
+<section class="card">
+  <h2>Process calls</h2>
+  {% if not api_ready %}
+    <div class="flash error">Set the <code>OPENAI_API_KEY</code> secret to run the analysis.</div>
+  {% endif %}
+  <p>Set the calls to run, then press a button. <b>AI success review</b> classifies each call's outcome (Committed, Buy In, Follow Up, No Commitment or Not Relevant) its purpose (Pitch, Follow Up, Remarketing, On Board or Other) and whether the prospect qualified (a matter Marshall Freeman could take on), and leaves the tool counts alone. Conversations after a CRM sale on the same lead are marked On Board without an AI call, and get no tool review. <b>AI tool review [update]</b> gives each conversation the 31-measure analysis, skipping calls already done with the current prompt and model (<code>{{ model }}</code>), so a stopped run carries on where it left off. <b>AI tool review [overwrite]</b> re-runs every call in the range and replaces its earlier analysis (export first).</p>
+  <p class="note">Prompt versions: success review {{ prompts.classify.version }}, tool review {{ prompts.analyse.version }}. Editing a prompt file creates a new version, and [update] then re-runs calls for it. The success review also skips calls already reviewed with the current prompt. Results from earlier prompt versions are kept (the success review never overwrites, and [update] adds rows for a new prompt), so they can be compared below. [overwrite] deletes all of a call's earlier tool reviews. The model runs at temperature {{ '%g' % temperature if temperature is not none else 'default' }} (the most repeatable setting is 0), recorded on every result.</p>
+  <p><a class="button secondary" href="{{ url_for('main.analyses_export') }}">Export analyses (.csv)</a></p>
+  <form method="post" action="{{ url_for('main.analysis_start') }}" class="run-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+    <label>Max calls <input type="number" name="limit" min="1" placeholder="all"></label>
+    <label>Min duration (secs) <input type="number" name="min_duration" min="0" value="120"></label>
+    <label>From <input type="date" name="start"></label>
+    <label>To <input type="date" name="end"></label>
+    </div>
+    <div class="row">
+    {% set off = 'disabled' if status.running or not api_ready else '' %}
+    <button type="submit" name="action" value="success_review" {{ off }}>AI success review</button>
+    <button type="submit" name="action" value="tool_update" {{ off }}>AI tool review [update]</button>
+    <button type="submit" name="action" value="tool_overwrite" class="secondary" {{ off }}
+            onclick="return confirm('Re-run every call in this range and replace its earlier tool review?')">AI tool review [overwrite]</button>
+    </div>
+  </form>
+  <div id="progress" class="progress" data-url="{{ url_for('main.api_progress') }}">
+    <span id="progress-text">{{ status.message or 'Not running.' }}
+      {% if status.total %}({{ status.done }} of {{ status.total }} done, {{ status.not_relevant }} not relevant, {{ status.on_board }} on board after a CRM sale, {{ status.failed }} failed){% endif %}</span>
+    {% if status.running %}
+    <form method="post" action="{{ url_for('main.analysis_stop') }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Stop</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Check the AI review</h2>
+  {% if versions|length < 2 %}
+    <p class="note">The AI review has been run with {{ versions|length }} prompt version{{ '' if versions|length == 1 else 's' }}. When a new version has been run (AI success review uses the new prompt and keeps the old results), its outcomes are compared here with the earlier ones.</p>
+  {% else %}
+  <form method="get" class="row">
+    <label>Earlier version
+      <select name="base">{% for v in versions %}<option value="{{ v.prompt_version }}" {% if v.prompt_version == base %}selected{% endif %}>{{ v.prompt_version }} ({{ v.calls }} calls, last run {{ v.last|dt }})</option>{% endfor %}</select>
+    </label>
+    <label>Compared with
+      <select name="new">{% for v in versions %}<option value="{{ v.prompt_version }}" {% if v.prompt_version == new %}selected{% endif %}>{{ v.prompt_version }}{% if v.prompt_version == prompts.classify.version %} (current){% endif %} ({{ v.calls }} calls)</option>{% endfor %}</select>
+    </label>
+    <button type="submit" class="secondary">Compare</button>
+  </form>
+  {% if check %}
+    <p><b>{{ check.same }} of {{ check.n }}</b> calls reviewed under both versions kept the same outcome{% if check.n %} ({{ '%.1f' % (100 * check.same / check.n) }}%){% endif %}.
+    {% if check.changed %}<a href="{{ url_for('main.review_changes_export', base=base, new=new) }}">Download the {{ check.changed|length }} changed calls (.csv)</a>{% endif %}</p>
+    {% if check.n %}
+    <div class="scroll"><table>
+      <tr><th>{{ base }} ↓ / {{ new }} →</th>{% for b in check.labels %}<th>{{ b }}</th>{% endfor %}</tr>
+      {% for a in check.labels %}<tr><th>{{ a }}</th>{% for b in check.labels %}<td>{% if a == b %}<b>{{ check.table[(a, b)] }}</b>{% else %}{{ check.table[(a, b)] or '' }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
+    {% endif %}
+  {% endif %}
+  {% endif %}
+
+  {% if crm and crm.rows %}
+  <h3>CRM result against AI outcome</h3>
+  <p class="note">Every reviewed conversation (On Board left out). A sale made on the call should be Committed; a row for "Sold on the call" spread across other outcomes means the AI is missing sales.</p>
+  <div class="scroll"><table>
+    <tr><th>CRM ↓ / AI →</th>{% for o in crm.columns %}<th>{{ o }}</th>{% endfor %}<th>Total</th></tr>
+    {% for s in crm.rows %}<tr><th>{{ s }}</th>{% for o in crm.columns %}<td>{% if s == 'Sold on the call' and o == 'Committed' %}<b>{{ crm.table[(s, o)] }}</b>{% else %}{{ crm.table[(s, o)] or '' }}{% endif %}</td>{% endfor %}<td>{{ crm.totals[s] }}</td></tr>{% endfor %}
+  </table></div>
+  {% if crm.missed %}<p><a href="{{ url_for('main.missed_sales_export') }}">Download the {{ crm.missed|length }} sales made on the call that the AI did not mark Committed (.csv)</a></p>{% endif %}
+  {% endif %}
+
+  {% if committed and committed.total %}
+  <h3>AI Committed without a CRM sale</h3>
+  <p class="note">{{ committed.total }} conversations the AI reviewed as Committed have no sale in the CRM (including calls with no lead ID). The prospect's next conversation shows whether the sale really happened: On Board supports the review, while Pitch, Follow Up or Remarketing means they were still being sold to, so the outcome is corrected to Follow Up (next call within 21 days) or No Commitment (later). The AI's own answer is kept and shown on the call's page.</p>
+  <table>
+    {% for k, v in committed.verdicts.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+  </table>
+  {% if committed.contradicted %}<p><a href="{{ url_for('main.committed_contradicted_export') }}">Download the {{ committed.contradicted|length }} corrected conversations (.csv)</a></p>{% endif %}
+  {% endif %}
+
+  {% if history and history.total %}
+  <h3>Does the AI's purpose match the lead history?</h3>
+  <p class="note">Purposes from version {{ new }} against where the call sits in the lead's calls. A Pitch should mostly be a lead's first conversation, and Follow Up, Remarketing or On Board a later one. The data starts at the first imported call, so a lead pitched before then counts as "first" here. Purpose confidence:
+    {% for k, v in history.confidence.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  <div class="scroll"><table>
+    <tr><th>AI purpose</th>{% for h in history.columns %}<th>{{ h }}</th>{% endfor %}</tr>
+    {% for p in history.rows %}<tr><th>{{ p }}</th>{% for h in history.columns %}<td>{{ history.table[(p, h)] or '' }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% endif %}
+</section>
+
+{% if errors %}
+<section class="card">
+  <h2>Recent errors</h2>
+  <table>
+    <tr><th>When</th><th>Call</th><th>Step</th><th>Message</th></tr>
+    {% for e in errors %}
+    <tr><td>{{ e.created_at|dt }}</td><td><a href="{{ url_for('main.call_detail', call_id=e.call_id) }}">{{ e.call_id }}</a></td><td>{{ e.step }}</td><td>{{ e.message[:200] }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+
+{% if status.running %}
+<script>
+  setInterval(async () => {
+    const el = document.getElementById('progress');
+    const r = await fetch(el.dataset.url);
+    if (!r.ok) return;
+    const s = await r.json();
+    document.getElementById('progress-text').textContent =
+      `${s.message} (${s.done} of ${s.total} done, ${s.not_relevant} not relevant, ${s.on_board} on board after a CRM sale, ${s.failed} failed)`;
+    if (!s.running) location.reload();
+  }, 5000);
+</script>
+{% endif %}
+{% endblock %}

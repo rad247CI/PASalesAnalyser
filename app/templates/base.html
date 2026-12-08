@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MF Sales Analyser{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=config['STATIC_ASSET_VERSION']) }}">
+</head>
+<body>
+  {% if g.user %}
+  <header class="top">
+    <span class="brand">MF Sales Analyser</span>
+    <nav>
+      <a href="{{ url_for('main.calls_report') }}">Calls</a>
+      <a href="{{ url_for('main.analyse_page') }}">Process</a>
+      <a href="{{ url_for('main.stats_page') }}">Stats</a>
+      <a href="{{ url_for('main.custom_page') }}">Custom tests</a>
+      <a href="{{ url_for('main.admin') }}">Admin</a>
+      <a href="{{ url_for('main.account') }}">{{ g.user.email }}</a>
+      <a href="{{ url_for('main.logout') }}">Log out</a>
+    </nav>
+  </header>
+  {% endif %}
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

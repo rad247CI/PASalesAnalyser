@@ -1,0 +1,43 @@
+# Secrets: never commit. Use Replit Secrets or environment variables instead.
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.enc
+secret*
+secrets/
+
+# Call data: transcripts and exports stay out of git
+transcripts/
+data/
+exports/
+*.db
+*.sqlite
+*.sqlite3
+
+# Model files (future neural net)
+*.pt
+*.pth
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pythonlibs/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Logs and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

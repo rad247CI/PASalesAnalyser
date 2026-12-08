@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ url_for('main.calls_report') }}">← Calls</a></p>
+<h1>Call on {{ call.started_at|dt }}</h1>
+<p class="note">{{ call.salesperson }} · {{ call.direction }} · {{ call.duration_s }}s · lead {{ call.lead_id or 'not matched' }}</p>
+{% if parts|length > 1 %}
+<p class="note">This conversation joins {{ parts|length }} calls on the same lead:
+  {% for p in parts %}{{ p.started_at|dt }} ({{ p.duration_s }}s){% if not loop.last %}, {% endif %}{% endfor %}.
+  The transcript below runs through all of them in order, and the results cover the whole conversation.</p>
+{% endif %}
+
+<div class="grid2">
+  <section class="card">
+    <h2>AI outcome</h2>
+    {% if classification %}
+      {% if not classification.outcome and classification.purpose == 'On Board' %}
+      <p class="note">Not reviewed: this conversation comes after a CRM sale on the lead, so it is On Board.</p>
+      {% else %}
+      <p><b>{{ classification.outcome or 'Unrecognised reply' }}</b> ({{ classification.confidence or '?' }} confidence)</p>
+      {% endif %}
+      <p class="quote">{{ classification.evidence }}</p>
+      {% if classification.ai_outcome %}<p class="note">The AI said <b>{{ classification.ai_outcome }}</b>. {{ classification.outcome_note }}.</p>{% endif %}
+    {% else %}<p class="note">Not analysed yet.</p>{% endif %}
+    <h2>Purpose</h2>
+    {% if classification and classification.purpose %}
+      <p><b>{{ classification.purpose }}</b> ({{ classification.purpose_confidence or '?' }} confidence)</p>
+      <p class="quote">{{ classification.purpose_evidence }}</p>
+    {% else %}<p class="note">Not reviewed for purpose yet.</p>{% endif %}
+    {% if classification and classification.qualified %}
+      <h2>Qualified</h2>
+      <p><b>{{ classification.qualified }}</b></p>
+      <p class="quote">{{ classification.qualified_evidence }}</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Measures</h2>
+    {% if analysis %}
+    <table class="compact">
+      {% for f in fields %}<tr><td>{{ f.label }}</td><td>{{ analysis[f.column] if analysis[f.column] is not none else '' }}</td></tr>{% endfor %}
+    </table>
+    <p class="note">Prompt {{ analysis.prompt_version }} · {{ analysis.model }}</p>
+    {% else %}<p class="note">No analysis.</p>{% endif %}
+  </section>
+</div>
+
+{% if errors %}
+<section class="card"><h2>Errors</h2>
+  {% for e in errors %}<p>{{ e.created_at|dt }} · {{ e.step }}: {{ e.message }}</p>{% endfor %}
+</section>
+{% endif %}
+
+{% if tagged == "old" %}
+<section class="card">
+  <h2>Questions and mirrors</h2>
+  <p class="note">This result came from an earlier version of the analysis prompt, which numbered the sentences differently. Run the analysis again with Overwrite to see each question's answer.</p>
+</section>
+{% elif tagged is not none %}
+<section class="card">
+  <h2>Questions and mirrors</h2>
+  <p class="note">Each listed question with the type and direction the AI chose (direction shown when down or up), and any mirrors. Every count above is worked out from these.
+    Prospect names it listed: {{ names|join(', ') if names else 'none' }}.</p>
+  <table class="compact">
+    <tr><th>#</th><th>Salesperson said</th><th>AI answer</th></tr>
+    {% for n, text, answer in tagged %}<tr><td>S{{ n }}</td><td>{{ text }}</td><td>{{ answer }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Transcript</h2>
+  {% for speaker, text in turns %}
+    <p class="turn {{ speaker|lower }}"><b>{{ speaker }}:</b> {{ text }}</p>
+  {% else %}<p class="note">No transcript.</p>{% endfor %}
+</section>
+{% endblock %}

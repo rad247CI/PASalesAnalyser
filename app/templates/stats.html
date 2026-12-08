@@ -1,0 +1,539 @@
+{% extends "base.html" %}
+{% macro sample_panel(i, s) %}
+<fieldset class="sample" data-sample="{{ i }}">
+  <legend>Sample {{ i }}</legend>
+  <p class="note shared"></p>
+  <div class="part" data-part="people">
+  <label>Salespeople (none selected = everyone)
+    <select name="s{{ i }}_people" multiple size="{{ [salespeople|length, 4]|min if salespeople else 2 }}">
+      {% for p in salespeople %}<option value="{{ p }}" {% if p in s.people %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="row">
+    <label class="inline-choice"><input type="radio" name="s{{ i }}_people_mode" value="include" {% if not s.exclude %}checked{% endif %}> Include selection</label>
+    <label class="inline-choice"><input type="radio" name="s{{ i }}_people_mode" value="exclude" {% if s.exclude %}checked{% endif %}> Exclude selection</label>
+  </div>
+  </div>
+  <div class="row part" data-part="dates">
+    <label>From <input type="date" name="s{{ i }}_start" value="{{ args.get('s%d_start' % i, '') }}"></label>
+    <label>To <input type="date" name="s{{ i }}_end" value="{{ args.get('s%d_end' % i, '') }}"></label>
+  </div>
+  <div class="row part" data-part="filter">
+    <label>Only conversations where
+      <select name="s{{ i }}_filter_tool">
+        <option value="">(no tool filter)</option>
+        {% for f in count_fields %}<option value="{{ f.column }}" {% if s.filter_tool == f.column %}selected{% endif %}>{{ f.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>is
+      <select name="s{{ i }}_filter_op">
+        {% for op, text in [('ge', 'at least'), ('le', 'at most'), ('eq', 'exactly')] %}<option value="{{ op }}" {% if s.filter_op == op %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>uses <input type="number" name="s{{ i }}_filter_value" min="0" value="{{ s.filter_value }}" style="width: 6em"></label>
+  </div>
+  <div class="row part" data-part="filter">
+    <div><b>Call purpose</b>
+      {% for o in purposes %}<label class="inline-choice"><input type="checkbox" name="s{{ i }}_purpose" value="{{ o }}" {% if o in s.purposes %}checked{% endif %}> {{ o }}</label>{% endfor %}
+      <span class="note">(none ticked = all calls, including ones reviewed before purpose was added)</span>
+    </div>
+    {% if custom_choices %}
+    <label>Custom test answer
+      <select name="s{{ i }}_custom">
+        <option value="">(any)</option>
+        {% for t in custom_choices %}{% for a in t.answers %}<option value="{{ t.column }}|{{ a }}" {% if s.custom == t.column ~ '|' ~ a %}selected{% endif %}>{{ t.name }}: {{ a }}</option>{% endfor %}{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Purpose confidence
+      <select name="s{{ i }}_purpose_conf">
+        <option value="">Any</option>
+        <option value="medium" {% if s.purpose_conf == 'medium' %}selected{% endif %}>Medium or High</option>
+        <option value="high" {% if s.purpose_conf == 'high' %}selected{% endif %}>High only</option>
+      </select>
+    </label>
+  </div>
+  <div class="part" data-part="outcomes">
+  <p class="crm-outcomes" {% if success_source != 'sale' %}hidden{% endif %}><b>Success:</b> CRM sale on or after the call · <b>Compared with:</b> no sale recorded <span class="note">(a sale later cancelled still counts as a sale; choose AI review under Success criteria to pick outcomes)</span></p>
+  <div class="ai-outcomes" {% if success_source == 'sale' %}hidden{% endif %}>
+  <div class="row outcomes">
+    <div><b>Success</b>
+      {% for o in outcomes %}<label class="inline-choice"><input type="checkbox" name="s{{ i }}_success" value="{{ o }}" {% if o in s.success %}checked{% endif %}> {{ o }}</label>{% endfor %}
+    </div>
+    <div><b>Compared with</b>
+      {% for o in outcomes %}<label class="inline-choice"><input type="checkbox" name="s{{ i }}_compare" value="{{ o }}" {% if o in s.compare %}checked{% endif %}> {{ o }}</label>{% endfor %}
+    </div>
+  </div>
+  <label>Quick choice
+    <select class="preset" data-sample="{{ i }}">
+      <option value="">Choose…</option>
+      <option value="Committed|Buy In,Follow Up,No Commitment">Committed vs everything else</option>
+      <option value="Committed|Buy In">Committed vs Buy In</option>
+      <option value="Committed,Buy In|Follow Up,No Commitment">Committed or Buy In vs everything else</option>
+      <option value="Committed,Buy In|Follow Up">Committed or Buy In vs Follow Up</option>
+      <option value="Committed|Follow Up">Committed vs Follow Up</option>
+    </select>
+  </label>
+  </div>
+  </div>
+</fieldset>
+{% endmacro %}
+
+{% macro sig_class(r) %}{% if r.p < threshold %}sig{% endif %}{% endmacro %}
+
+{% macro line_group(key, values, buckets, L, T, ph, band, break_after=None, shown=False) %}
+{%- set ns = namespace(d='', prev='') -%}
+{%- for b in buckets %}{% set v = values[loop.index0] %}{% if b.n and v is not none %}{% set lbl = b.label if b.label is defined else '' %}{% set brk = break_after is not none and ns.prev == break_after %}{% set ns.d = ns.d ~ (' L' if ns.d and not brk else (' M' if ns.d else 'M')) ~ (L + band * (loop.index0 + 0.5)) ~ ',' ~ (T + ph * (1 - v / 100)) %}{% set ns.prev = lbl %}{% endif %}{% endfor -%}
+<g class="line" data-line="{{ key }}"{% if not shown %} style="display:none"{% endif %}>
+  <path d="{{ ns.d }}" class="pred{{ '' if key == 'straight' else ' curve' }}"/>
+  {%- for b in buckets %}{% set v = values[loop.index0] %}{% if b.n and v is not none %}<circle cx="{{ L + band * (loop.index0 + 0.5) }}" cy="{{ T + ph * (1 - v / 100) }}" r="3.5" class="pred-dot"/>{% endif %}{% endfor %}
+</g>
+{%- endmacro %}
+
+{% macro used_svg(r, overall) %}
+{%- set W, H, L, R, T, B = 320, 190, 34, 8, 12, 40 -%}
+{%- set pw, ph = W - L - R, H - T - B -%}
+{%- set band = pw / 2 -%}
+{%- set bw = 34 -%}
+  <svg data-view="used" viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="Success with no use vs any use of {{ r.behaviour }}" style="display:none">
+    {%- for v in (0, 25, 50, 75, 100) %}
+    {%- set yy = T + ph * (1 - v / 100) %}
+    <line x1="{{ L }}" x2="{{ W - R }}" y1="{{ yy }}" y2="{{ yy }}" class="grid"/>
+    <text x="{{ L - 6 }}" y="{{ yy + 3 }}" class="axis" text-anchor="end">{{ v }}%</text>
+    {%- endfor %}
+    {%- set oy = T + ph * (1 - overall / 100) %}
+    <line x1="{{ L }}" x2="{{ W - R }}" y1="{{ oy }}" y2="{{ oy }}" class="overall"/>
+    {%- for b in r.by_used %}
+    {%- set cx = L + band * (loop.index0 + 0.5) %}
+    {%- if b.n %}
+    {%- set top = T + ph * (1 - b.actual / 100) %}
+    <g class="hit">
+      <title>{{ b.label }}: {{ b.actual }}% success ({{ b.n }} conversations)</title>
+      <rect x="{{ cx - band / 2 }}" y="{{ T }}" width="{{ band }}" height="{{ ph }}" class="hit-area"/>
+      <path d="M{{ cx - bw / 2 }},{{ T + ph }} V{{ [top + 4, T + ph]|min }} Q{{ cx - bw / 2 }},{{ top }} {{ cx - bw / 2 + 4 }},{{ top }} H{{ cx + bw / 2 - 4 }} Q{{ cx + bw / 2 }},{{ top }} {{ cx + bw / 2 }},{{ [top + 4, T + ph]|min }} V{{ T + ph }} Z" class="bar{{ ' zero' if b.label == 'None' else '' }}"/>
+    </g>
+    {%- endif %}
+    <text x="{{ cx }}" y="{{ T + ph + 14 }}" class="axis" text-anchor="middle">{{ b.label }}</text>
+    <text x="{{ cx }}" y="{{ T + ph + 27 }}" class="axis muted" text-anchor="middle">n={{ b.n }}</text>
+    {%- endfor %}
+  </svg>
+{%- endmacro %}
+
+{% macro uses_chart(r, overall) %}
+{%- set all_buckets = r.by_count if (r.by_count and r.mid <= 5) else (r.by_range if r.by_range else r.bins) -%}
+{%- set last = namespace(i=0) -%}
+{%- for b in all_buckets %}{% if b.n %}{% set last.i = loop.index %}{% endif %}{% endfor -%}
+{%- set buckets = all_buckets[:last.i] -%}
+{%- set W, H, L, R, T, B = 320, 190, 34, 8, 12, 40 -%}
+{%- set pw, ph = W - L - R, H - T - B -%}
+{%- set band = pw / (buckets|length) -%}
+{%- set bw = [band * 0.6, 34]|min -%}
+{%- set has_sweet = r.curve_p is not none and r.curve_shape == 'peaks' -%}
+{%- set has_sour = r.curve_p is not none and r.curve_shape == 'dips' -%}
+{%- set unit = 'point' if r.is_ratio else 'use' -%}
+<figure class="uses-chart" data-sweet="{{ 1 if has_sweet else 0 }}" data-sour="{{ 1 if has_sour else 0 }}">
+  <figcaption><b>{{ r.behaviour }}</b> <span class="note">· {{ r.confidence }}% confidence{% if r.curve_found and r.curve_label %} · {{ r.curve_label }}{% endif %}{% if r.best_split and r.best_split.p < threshold %} · biggest jump at {{ r.best_split.at_display }}+: {{ r.best_split.below|round|int }}% → {{ r.best_split.above|round|int }}%{% endif %}{% if not r.stable %} · ⚠ unstable fit{% endif %}</span>
+    {%- for s in r.steps %}<span class="note cap" data-cap="step-{{ s.column }}" style="display:none"> · elbow after {{ s.after_label }}: {{ s.at_elbow|round|int }}% → {{ s.after_elbow|round|int }}% at the elbow, ×{{ s.below }} per {{ unit }} below, ×{{ s.above }} above ({{ s.confidence }}%)</span>{% endfor %}
+    {%- set u = r.by_used %}<span class="note cap" data-cap="used" style="display:none"> · none {{ u[0].actual|round|int if u[0].n else '–' }}% → used {{ u[1].actual|round|int if u[1].n else '–' }}%</span>
+    <span class="note cap" data-na="sweet" style="display:none"> · no hump in this data, showing straight</span>
+    <span class="note cap" data-na="sour" style="display:none"> · no dip in this data, showing straight</span>
+    <span class="note cap" data-na="step" style="display:none"> · too few columns for a step, showing straight</span>
+  </figcaption>
+  <div class="chart-controls">
+    <label>Trend
+      <select class="trend-pick" aria-label="Trend line for {{ r.behaviour }}">
+        {% for key, text in [('used', 'Used (none vs used)'), ('straight', 'Straight'), ('sweet', 'Sweet (hump)'), ('sour', 'Sour (dip)'), ('step', 'Step')] %}<option value="{{ key }}" {% if trend == key %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    </label>
+    {%- if r.steps %}
+    <label class="elbow-wrap">elbow after column
+      <select class="elbow-pick" aria-label="Elbow column for {{ r.behaviour }}">
+        {% for s in r.steps %}<option value="{{ s.column }}" {% if s.column == r.default_elbow %}selected{% endif %}>{{ s.column }} ({{ s.after_label }})</option>{% endfor %}
+      </select>
+    </label>
+    {%- endif %}
+  </div>
+  {{ used_svg(r, overall) }}
+  <svg data-view="count" viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="Success rate by number of uses of {{ r.behaviour }}">
+    {%- for v in (0, 25, 50, 75, 100) %}
+    {%- set yy = T + ph * (1 - v / 100) %}
+    <line x1="{{ L }}" x2="{{ W - R }}" y1="{{ yy }}" y2="{{ yy }}" class="grid"/>
+    <text x="{{ L - 6 }}" y="{{ yy + 3 }}" class="axis" text-anchor="end">{{ v }}%</text>
+    {%- endfor %}
+    {%- set oy = T + ph * (1 - overall / 100) %}
+    <line x1="{{ L }}" x2="{{ W - R }}" y1="{{ oy }}" y2="{{ oy }}" class="overall"/>
+    {%- for b in buckets %}
+    {%- set cx = L + band * (loop.index0 + 0.5) %}
+    {%- set label = b.label if b.label is defined else ('%g' % b['from']) ~ '–' ~ ('%g' % b['to']) %}
+    {%- if b.n %}
+    {%- set top = T + ph * (1 - b.actual / 100) %}
+    {%- set is_zero = label in ('0', 'None') or (b['from'] is defined and b['to'] == 0) %}
+    <g class="hit">
+      <title>{{ label }} uses: {{ b.actual }}% success ({{ b.n }} conversations){% if b.predicted is not none %}; straight line predicts {{ b.predicted }}%{% endif %}{% if b.curve is defined and b.curve is not none %}; curve predicts {{ b.curve }}%{% endif %}</title>
+      <rect x="{{ cx - band / 2 }}" y="{{ T }}" width="{{ band }}" height="{{ ph }}" class="hit-area"/>
+      <path d="M{{ cx - bw / 2 }},{{ T + ph }} V{{ [top + 4, T + ph]|min }} Q{{ cx - bw / 2 }},{{ top }} {{ cx - bw / 2 + 4 }},{{ top }} H{{ cx + bw / 2 - 4 }} Q{{ cx + bw / 2 }},{{ top }} {{ cx + bw / 2 }},{{ [top + 4, T + ph]|min }} V{{ T + ph }} Z" class="bar{{ ' zero' if is_zero else '' }}"/>
+    </g>
+    {%- endif %}
+    <text x="{{ cx }}" y="{{ T + ph + 14 }}" class="axis" text-anchor="middle">{{ label }}</text>
+    <text x="{{ cx }}" y="{{ T + ph + 27 }}" class="axis muted" text-anchor="middle">n={{ b.n }}</text>
+    {%- endfor %}
+    {{ line_group('straight', buckets|map(attribute='predicted')|list, buckets, L, T, ph, band, shown=True) }}
+    {%- if has_sweet or has_sour %}
+    {{ line_group('sweet' if has_sweet else 'sour', buckets|map(attribute='curve')|list, buckets, L, T, ph, band) }}
+    {%- endif %}
+    {%- for s in r.steps %}
+    {{ line_group('step-' ~ s.column, s['values'][:buckets|length], buckets, L, T, ph, band, break_after=s.after_label) }}
+    {%- endfor %}
+  </svg>
+</figure>
+{% endmacro %}
+
+{% block content %}
+<h1>Stats</h1>
+<form method="get" class="card">
+  <fieldset class="modes">
+    <legend>What do you want to see?</legend>
+    {% for value, text in [('behaviours', 'Identify most effective tools'),
+                           ('regression', 'Predict tool use effectiveness'),
+                           ('before_after', 'Compare before and after'),
+                           ('cohorts', 'Compare cohort 1 to cohort 2'),
+                           ('compare', 'Compare samples')] %}
+    <label class="inline-choice"><input type="radio" name="mode" value="{{ value }}" {% if mode == value or (value == 'behaviours' and mode not in ['before_after', 'cohorts', 'compare', 'regression']) %}checked{% endif %}> {{ text }}</label>
+    {% if value == 'regression' %}
+    <label class="inline-choice sub" data-for-mode="regression"><input type="checkbox" name="control_length" value="1" {% if args.get('control_length') == '1' %}checked{% endif %}> Hold call length constant</label>
+    {% endif %}
+    {% endfor %}
+  </fieldset>
+  <fieldset class="modes">
+    <legend>Success criteria</legend>
+    <label class="inline-choice"><input type="radio" name="success" value="ai" {% if success_source == 'ai' %}checked{% endif %}> AI review</label>
+    <label class="inline-choice"><input type="radio" name="success" value="sale" {% if success_source == 'sale' %}checked{% endif %}> CRM record</label>
+  </fieldset>
+  <div class="grid2">
+    {{ sample_panel(1, s1) }}
+    {{ sample_panel(2, s2) }}
+  </div>
+  <div class="row">
+    <label>Count each
+      <select name="unit">
+        <option value="call" {% if unit == 'call' %}selected{% endif %}>conversation</option>
+        <option value="lead" {% if unit == 'lead' %}selected{% endif %}>lead (tools averaged over its conversations)</option>
+      </select>
+    </label>
+    <label>Direction
+      <select name="direction">
+        <option value="">Any</option>
+        {% for d in ['outbound', 'inbound'] %}<option {% if args.get('direction') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Count tools as
+      <select name="rate">
+        <option value="total" {% if not per10 %}selected{% endif %}>total per conversation</option>
+        <option value="per10" {% if per10 %}selected{% endif %}>uses per 10 minutes of call</option>
+      </select>
+    </label>
+    <label>Min duration (secs) <input type="number" name="min_duration" min="0" value="{{ args.get('min_duration', '') }}"></label>
+    {% if custom_choices %}
+    <label>Break down success by
+      <select name="breakdown">
+        <option value="">(no breakdown)</option>
+        {% for t in custom_choices %}<option value="{{ t.column }}" {% if split_by and split_by.column == t.column %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <span class="note">Calls where the prospect did not qualify are always left out, so they never count as a fail. Calls where qualification was not discussed (Ignored) stay in.</span>
+    <label>Act on results with confidence of at least
+      <select name="threshold">
+        {% for t in thresholds %}<option value="{{ t }}" {% if t == threshold %}selected{% endif %}>{{ ((1 - t) * 100)|round|int }}% (p &lt; {{ t }})</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">Run</button>
+  </div>
+  <p class="note">Examples. <b>Before and after:</b> pick the people once, then the Before and After dates. <b>One person vs the rest:</b> Compare cohort 1 to cohort 2, with that person in Cohort 1 and the same person with "Exclude selection" in Cohort 2. <b>Compare samples</b> lets every setting differ between the two samples.</p>
+  <p class="note">With Success criteria = CRM record, success means the CRM recorded a sale on the call (HasSale = 1 with SaleAfterCall = 0) or after it (SaleAfterCall = 1) for any call in the conversation; conversations with no sale data (calls not matched to a lead) are left out. With AI review, the outcome comes from the AI call classification, and conversations with an outcome in neither box, or Not Relevant, are left out. Each tool is split at its median into high and low use and tested against success with a 2×2 chi-squared (Yates correction); tool use between samples is compared with a Mann-Whitney test.</p>
+</form>
+
+{% for p in problems %}<div class="flash error">{{ p }}</div>{% endfor %}
+
+{% if result %}
+  {% for w in result.warnings %}<div class="flash error">{{ w }}</div>{% endfor %}
+
+  {% if split %}
+  <section class="card">
+    <h2>Success by {{ split_by.name }}</h2>
+    <p>{{ split.n }} {{ 'leads' if unit == 'lead' else 'conversations' }} with an answer ({{ split.overall|round(1) }}% success overall){% if split.missing %}; {{ split.missing }} more in this sample have no answer (not in the test's sample, or the AI's answer was unclear){% endif %}. Each answer's success rate is tested against all the other answers together. Bold = meets your confidence level.</p>
+    <table>
+      <tr><th>Answer</th><th>{{ 'Leads' if unit == 'lead' else 'Conversations' }}</th><th>Successes</th><th>Success rate</th><th>Other answers</th><th>Confidence it differs</th></tr>
+      {% for r in split.rows %}{% set strong = r.confidence is not none and r.confidence >= ((1 - threshold) * 100) %}
+      <tr><td>{{ r.answer }}</td><td>{{ r.n }}</td><td>{{ r.successes }}</td>
+        <td>{% if strong %}<b>{{ r.rate|round(1) }}%</b>{% else %}{{ r.rate|round(1) }}%{% endif %}</td>
+        <td>{% if r.rest_rate is not none %}{{ r.rest_rate|round(1) }}%{% endif %}</td>
+        <td>{{ r.confidence ~ '%' if r.confidence is not none else 'n/a' }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="note">To see which tools work for one answer, set "Custom test answer" in the sample to that answer and run again.</p>
+  </section>
+  {% endif %}
+
+  {% if mode == 'regression' %}
+  <section class="card">
+    <h2>How each extra use changes the chance of success</h2>
+    <p><b>Sample:</b> {{ s1.summary }} · success = {{ result.label }} · tools counted {{ 'per 10 minutes of call' if per10 else 'as totals per conversation' }}{% if result.control_length %} · call length held constant{% endif %}</p>
+    <p>{{ result.n }} {{ 'leads' if unit == 'lead' else 'conversations' }}: {{ result.positive }} successes, {{ result.negative }} not ({{ (100 * result.positive / result.n)|round(1) if result.n else 0 }}% overall).</p>
+
+
+    <h3>Three questions for each tool</h3>
+    <p class="note"><b>1. Did they do it at all?</b> Success with no use vs any use. <b>2. If they did, is more better?</b> Each extra use's effect on the odds, using only conversations where the tool was used. <b>3. Sweet spot or sour spot?</b> Whether success peaks (sweet spot) or dips (sour spot) somewhere in the range used, again only among conversations that used it. Bold answers meet your confidence level ({{ ((1 - threshold) * 100)|round|int }}%).</p>
+    <div class="scroll"><table class="three">
+      <tr><th>Tool</th><th>1. Did it at all?<br><span class="note">none → used</span></th><th>2. If used, is more better?</th><th>3. Sweet or sour spot?</th></tr>
+      {% for r in result.results if not r.is_ratio %}{% set t = r.three %}
+      <tr>
+        <td>{{ r.behaviour }}</td>
+        <td>{% if t.did %}{% set strong = t.did.p < threshold %}{% if strong %}<b>{% endif %}{{ t.did.none|round|int }}% → {{ t.did.used|round|int }}%{% if strong %}</b>{% endif %}
+            <span class="note">({{ t.did.confidence }}% · {{ t.did.n_none }} / {{ t.did.n_used }})</span>{% else %}<span class="note">–</span>{% endif %}</td>
+        <td>{% if t.more %}{% set strong = t.more.p < threshold %}{% if strong %}<b>{% endif %}{{ t.more.direction|capitalize }} (×{{ t.more.odds_ratio }} per use){% if strong %}</b>{% endif %}
+            <span class="note">({{ t.more.confidence }}%{% if not t.more.stable %} · ⚠{% endif %})</span>{% else %}<span class="note">too few users</span>{% endif %}</td>
+        <td>{% if t.spot %}{% if t.spot.p < threshold and t.spot.label %}<b>{{ t.spot.label|capitalize }}</b>{% elif t.spot.p < threshold %}Curves, turning point outside range{% else %}No{% endif %}
+            <span class="note">({{ t.spot.confidence }}%)</span>{% else %}<span class="note">–</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+
+    {% set counted = result.results|selectattr('by_count')|selectattr('mid', 'le', 5)|list %}
+    {% if counted %}
+    <h3>Success by number of uses</h3>
+    <p class="note">Actual success rate for conversations where the tool was used 0, 1, 2, 3, 4, or 5 or more times, with the number of conversations underneath. Shaded rows meet your confidence level in the regression below. Tools usually used more than 5 times a call (such as Pull questions) are left out here; see their five-group table further down.</p>
+    <div class="scroll"><table class="by-count">
+      <tr><th>Tool</th>{% for b in counted[0].by_count %}<th>{{ b.label }}</th>{% endfor %}<th>Confidence</th></tr>
+      {% for r in counted %}
+      <tr class="{{ sig_class(r) }}">
+        <td>{{ r.behaviour }}</td>
+        {% for b in r.by_count %}
+        <td>{% if b.n %}<b>{{ b.actual|round|int }}%</b><br><span class="note">n={{ b.n }}</span>{% else %}<span class="note">–</span>{% endif %}</td>
+        {% endfor %}
+        <td>{{ r.confidence }}%</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+    {% set ranged = result.results|selectattr('by_range')|list %}
+    {% if ranged %}
+    <h3>Success by number of uses: high-count tools and question share</h3>
+    <p class="note">For tools used many times a call, uses are grouped into round-number bands sized to the data. Question share (the percentage of the Salesperson's sentences that are questions) is grouped into percentage bands.</p>
+    <div class="scroll"><table class="by-count">
+      <tr><th>Tool</th>{% for _ in ranged[0].by_range %}<th></th>{% endfor %}<th>Confidence</th></tr>
+      {% for r in ranged %}
+      <tr class="{{ sig_class(r) }}">
+        <td>{{ r.behaviour }}</td>
+        {% for b in r.by_range %}
+        <td><span class="note">{{ b.label }}</span><br>{% if b.n %}<b>{{ b.actual|round|int }}%</b><br><span class="note">n={{ b.n }}</span>{% else %}<span class="note">–</span>{% endif %}</td>
+        {% endfor %}
+        <td>{{ r.confidence }}%</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+    {% if per10 %}
+    <p class="note">The by-count table needs whole-number counts. Set "Count tools as" to "total per conversation" to see success at 0, 1, 2, 3, 4 and 5+ uses.</p>
+    {% endif %}
+
+    <h3>Graphs: success by number of uses</h3>
+    <div class="chart-legend">
+      <span><i class="key bar-key"></i>Actual success</span>
+      <span><i class="key zero-key"></i>Actual success with zero uses</span>
+      <span><i class="key pred-key"></i>Trend line: pick Straight, Sweet (hump), Sour (dip) or Step on each graph; Step draws a separate straight line either side of the elbow column you choose</span>
+      <span><i class="key overall-key"></i>Overall success ({{ (100 * result.positive / result.n)|round(1) if result.n else 0 }}%)</span>
+      <span class="note">Hover a bar for the exact figures. Tools almost never used more than once show None vs Used, with no line.</span>
+    </div>
+    <div class="chart-grid">
+      {% for r in result.results %}{{ uses_chart(r, (100 * result.positive / result.n) if result.n else 0) }}{% endfor %}
+    </div>
+
+    <h3>Regression: how each extra use changes the chance</h3>
+    <div class="scroll"><table>
+      <tr><th>Tool</th><th>Each extra use multiplies the odds by</th><th>Low use (10th %ile)</th><th>Typical (median)</th><th>High use (90th %ile)</th><th>Confidence</th><th>p</th><th>q (adjusted p)</th><th></th><th>Curve?</th><th>Biggest jump</th><th>n</th></tr>
+      {% for r in result.results %}
+      <tr class="{{ sig_class(r) }}">
+        <td>{{ r.behaviour }}</td><td>×{{ r.odds_ratio }}</td>
+        <td>{{ r.low }} uses → {{ r.pred_low }}%</td><td>{{ r.mid }} → {{ r.pred_mid }}%</td><td>{{ r.high }} → {{ r.pred_high }}%</td>
+        <td>{{ r.confidence }}%</td><td>{{ r.p_display }}</td><td>{{ r.q_display }}</td><td>{{ r.stars }}{% if not r.stable %} ⚠{% endif %}</td>
+        <td>{% if r.curve_found %}<b>{{ (r.curve_label or ('peaks' if r.curve_shape == 'peaks' else 'dips') ~ ' outside range')|capitalize }}</b> ({{ r.curve_confidence }}%){% elif r.curve_confidence is not none %}No ({{ r.curve_confidence }}%){% else %}n/a{% endif %}</td>
+        <td>{% if r.best_split %}At {{ r.best_split.at_display }}+: {{ r.best_split.below|round|int }}% → {{ r.best_split.above|round|int }}% <span class="note">({{ r.best_split.n_below }} / {{ r.best_split.n_above }})</span>{% else %}–{% endif %}</td>
+        <td>{{ r.n }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    <h3>Residual check: actual vs regression prediction</h3>
+    <p class="note">Actual success beside the regression prediction, by number of uses (or, for per-10-minute rates and high-count tools, five equal groups from lowest to highest). If the straight line fits, actual and predicted are close throughout. A sweet spot shows as actual above predicted in the middle and below at both ends; a ceiling shows as actual flattening out at the top.</p>
+    {% for r in result.results %}
+    {% set use_counts = r.by_count and r.high <= 5 %}
+    <details{% if r.curve_found %} open{% endif %}>
+      <summary>{{ r.behaviour }}{% if r.curve_found %} · curve found{% if r.curve_label %}: {{ r.curve_label }}{% endif %}{% endif %}</summary>
+      <table class="compact">
+        <tr><th>Uses</th><th>Calls</th><th>Actual success</th><th>Regression prediction</th><th>Gap</th></tr>
+        {% if use_counts %}
+          {% for b in r.by_count if b.n %}
+          <tr><td>{{ b.label }}</td><td>{{ b.n }}</td><td>{{ b.actual }}%</td><td>{{ b.predicted }}%</td>
+              <td>{{ '%+.1f'|format(b.actual - b.predicted) }}</td></tr>
+          {% endfor %}
+        {% else %}
+          {% for b in r.bins %}
+          <tr><td>{{ b.from }}–{{ b.to }}</td><td>{{ b.n }}</td><td>{{ b.actual }}%</td><td>{{ b.predicted }}%</td>
+              <td>{{ '%+.1f'|format(b.actual - b.predicted) }}</td></tr>
+          {% endfor %}
+        {% endif %}
+      </table>
+    </details>
+    {% endfor %}
+    <div class="note how-to-read">
+      <p><b>How to read this.</b> Each row is a logistic regression of success on that tool's count. <b>×1.10</b> means each extra use raises the odds of success by 10%; below ×1 means each extra use lowers them. The three columns show the predicted chance of success at low, typical and high use{% if result.control_length %}, for a call of typical length{% endif %}.</p>
+      <p>{% if result.control_length %}Call length is held constant, so a tool only scores well if using it more helps at the same call length.{% else %}Call length is not held constant, so a tool gets credit for the longer, more engaged calls it goes with. Tick "Hold call length constant" to see whether it also helps at the same call length.{% endif %} Confidence is from a likelihood-ratio test. ⚠ = the fit was unstable (for example, every high-use call succeeded), so treat that row with caution.</p>
+      <p><b>q</b> is p adjusted for testing many tools at once (Benjamini-Hochberg). When q is also low, the result is unlikely to be one lucky pick among {{ result.results|length }} tools.</p>
+      <p><b>Biggest jump</b> is the cut-off where success changes most between calls below it and calls at or above it, for tools that act like two groups rather than a slope (for example Pull questions). It is found by trying every cut-off, so treat it as a guide to where the step is rather than a separate test. Tools almost never used more than once show used vs none.</p>
+      <p><b>Curve?</b> tests whether adding uses² fits better than a straight line, at your chosen confidence level. "Sweet spot ≈ 8" means predicted success is highest at about 8 uses and falls either side. "Sour spot ≈ 2" means success is lowest at about 2 uses and higher with fewer or more. "Accelerates at higher use" means success climbs faster as use increases; "levels off at higher use" means gains flatten out near the top. "Peaks/dips outside range" means the curve bends but its turning point is beyond the uses actually seen.</p>
+    </div>
+  </section>
+  {% elif mode == 'behaviours' %}
+  <section class="card">
+    <h2>Which tools are linked to success</h2>
+    <p><b>Sample:</b> {{ s1.summary }} · success = {{ result.label }} · tools counted {{ 'per 10 minutes of call' if per10 else 'as totals per conversation' }}</p>
+    <p>{{ result.n }} {{ 'leads' if unit == 'lead' else 'conversations' }}: {{ result.positive }} successes, {{ result.negative }} not.</p>
+    {% if result.findings %}<ul>{% for f in result.findings %}<li>{{ f }}</li>{% endfor %}</ul>{% else %}<p>No tool is linked to success with at least {{ ((1 - threshold) * 100)|round|int }}% confidence.</p>{% endif %}
+    <div class="scroll"><table>
+      <tr><th>Tool</th><th>Median</th><th>Success rate, high use</th><th>Success rate, low use</th><th>More success with</th><th>Confidence</th><th>χ²</th><th>p</th><th>q (adjusted p)</th><th></th><th>n high / low</th></tr>
+      {% for r in result.results %}
+      <tr class="{{ sig_class(r) }}">
+        <td>{{ r.behaviour }}</td><td>{{ r.median }}</td><td>{{ r.high_rate }}%</td><td>{{ r.low_rate }}%</td>
+        <td>{{ 'more use' if r.direction == 'Higher' else 'less use' }}</td><td>{{ r.confidence }}%</td><td>{{ r.chi2 }}</td><td>{{ r.p_display }}</td><td>{{ r.q_display }}</td>
+        <td>{{ r.stars }}{% if r.low_expected %} ⚠{% endif %}</td><td>{{ r.n_high }} / {{ r.n_low }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    <div class="note how-to-read">
+      <p><b>How to read this.</b> <b>Confidence</b> is 100% minus p: how sure you can be the difference is not luck. p = 0.20 is 80% confidence. Shaded rows meet your chosen level ({{ ((1 - threshold) * 100)|round|int }}%). Academic work usually asks for 95%; for deciding what to try on calls, a lower level can be worth acting on.</p>
+      <p><b>q</b> is p adjusted for testing many tools at once (Benjamini-Hochberg). When q is also low, the result is unlikely to be one lucky pick among {{ result.results|length }} tools.</p>
+      <p>*** p &lt; 0.01, ** p &lt; 0.05, * p &lt; 0.1. ⚠ = some groups are small (an expected count below 5), so treat that row with extra caution.</p>
+    </div>
+  </section>
+  {% else %}
+  <section class="card">
+    <h2>Samples</h2>
+    <table>
+      <tr><th></th><th>Who and when</th><th>Success</th><th>{{ 'Leads' if unit == 'lead' else 'Conversations' }}</th>{% if mode in compare_modes %}<th>Success rate</th>{% endif %}</tr>
+      <tr><td><b>{{ names[0] }}</b></td><td>{{ s1.summary }}</td><td>{{ result.label1 }}</td><td>{{ result.n1 }}</td>{% if mode in compare_modes %}<td>{{ result.s1_rate }}%</td>{% endif %}</tr>
+      <tr><td><b>{{ names[1] }}</b></td><td>{{ s2.summary }}</td><td>{{ result.label2 }}</td><td>{{ result.n2 }}</td>{% if mode in compare_modes %}<td>{{ result.s2_rate }}%</td>{% endif %}</tr>
+    </table>
+    {% if mode in compare_modes %}
+    <p>Difference in success rate: {% if result.outcome_confidence is not none %}{{ result.outcome_confidence }}% confidence (p = {{ result.outcome_p_display }}){% else %}n/a{% endif %}.</p>
+    <p><b>{{ result.interpretation }}</b></p>
+    {% endif %}
+  </section>
+  {% if mode in compare_modes %}
+  <section class="card">
+    <h2>1. Did tool use change, and does it matter?</h2>
+    <table>
+      <tr><th>Tool</th><th>Effective (table 3)</th><th>Use differs</th><th>Success differs</th><th>Enough to see?</th><th>Interpretation</th></tr>
+      {% for m in result.matrix %}
+      <tr><td>{{ m.behaviour }}</td><td>{{ m.effective }}</td><td>{{ m.differs }}</td><td>{{ m.success_text }}</td><td>{{ m.enough }}</td><td>{{ m.interpretation }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="note"><b>Effective</b> repeats table 3: whether high use of the tool goes with more success across both samples combined (or less success, for "less use wins").</p>
+    <p class="note"><b>Enough to see?</b> How much this tool's change in use should move success on its own (the change in the share of high-use conversations × the high-vs-low success gap in table 3), against the smallest success gap these sample sizes can detect{% if result.needed %} ({{ result.needed|round(1) }} points){% endif %}. "No" means a real effect could be there but is too small to show up in the success rates yet.</p>
+    <p class="note"><b>Changed and matters:</b> use and success both differ, the tool is linked to success (Effective), and the more successful sample used it the way that works. <b>Changed, works against:</b> the tool is linked to success, but the more successful sample used it the wrong way, so it is not the reason. <b>Changed, not linked to success:</b> use and success both differ, but the tool itself is not linked to success, so its change does not explain the gap. <b>Changed but no result impact:</b> use differs, success doesn't. <b>No change but result differed:</b> success differs, use doesn't. <b>Too small to analyse:</b> fewer than 10 conversations across both samples used the tool, or a sample has fewer than 3 conversations.</p>
+    <p class="note">Both "differs" columns use your chosen confidence level ({{ ((1 - threshold) * 100)|round|int }}%).</p>
+  </section>
+  {% endif %}
+  <section class="card">
+    <h2>{% if mode in compare_modes %}2. {% endif %}Tool use: {{ names[0] }} vs {{ names[1] }} (Mann-Whitney)</h2>
+    <p class="note">Average uses {{ 'per 10 minutes of call' if per10 else 'per conversation' }}{{ ', averaged per lead' if unit == 'lead' else '' }}. Confidence is how sure you can be the difference in use is not luck; shaded rows meet your chosen level.</p>
+    <div class="scroll"><table>
+      <tr><th>Tool</th><th>{{ names[0] }} average</th><th>{{ names[1] }} average</th><th>Difference</th><th>Who uses it more</th><th>Confidence</th><th>p</th><th>q (adjusted p)</th><th></th></tr>
+      {% for r in result.diffs %}
+      <tr class="{{ sig_class(r) }}"><td>{{ r.behaviour }}</td><td>{{ r.s1_mean }}</td><td>{{ r.s2_mean }}</td><td>{{ r.diff }}</td><td>{{ {'S1 higher': names[0], 'S2 higher': names[1]}.get(r.direction, 'Same') }}</td><td>{{ r.confidence }}%</td><td>{{ r.p_display }}</td><td>{{ r.q_display }}</td><td>{{ r.stars }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </section>
+  {% if mode in compare_modes %}
+  <section class="card">
+    <h2>3. Links to success (both samples combined, chi-squared)</h2>
+    <div class="scroll"><table>
+      <tr><th>Tool</th><th>Success rate, high use</th><th>Success rate, low use</th><th>More success with</th><th>Confidence</th><th>χ²</th><th>p</th><th>q (adjusted p)</th><th></th></tr>
+      {% for r in result.corrs %}
+      <tr class="{{ sig_class(r) }}"><td>{{ r.behaviour }}</td><td>{{ r.high_rate }}%</td><td>{{ r.low_rate }}%</td><td>{{ 'more use' if r.direction == 'Higher' else 'less use' }}</td><td>{{ r.confidence }}%</td><td>{{ r.chi2 }}</td><td>{{ r.p_display }}</td><td>{{ r.q_display }}</td><td>{{ r.stars }}{% if r.low_expected %} ⚠{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+  </section>
+  {% endif %}
+  {% endif %}
+{% endif %}
+
+<script>
+  document.querySelectorAll('select.preset').forEach(sel => sel.addEventListener('change', () => {
+    if (!sel.value) return;
+    const [succ, comp] = sel.value.split('|').map(s => s.split(','));
+    const i = sel.dataset.sample;
+    document.querySelectorAll(`input[name="s${i}_success"]`).forEach(cb => cb.checked = succ.includes(cb.value));
+    document.querySelectorAll(`input[name="s${i}_compare"]`).forEach(cb => cb.checked = comp.includes(cb.value));
+  }));
+  // The outcome boxes only apply when success comes from the AI review, not the CRM sale record.
+  document.querySelectorAll('input[name="success"]').forEach(r => r.addEventListener('change', () => {
+    const crm = document.querySelector('input[name="success"]:checked').value === 'sale';
+    document.querySelectorAll('.ai-outcomes').forEach(el => el.hidden = crm);
+    document.querySelectorAll('.crm-outcomes').forEach(el => el.hidden = !crm);
+  }));
+  // Show only the sample boxes the chosen option uses. The server copies the shared settings
+  // from the first box (before and after: everything but the dates; cohorts: everything but the people).
+  const ALL = ['people', 'dates', 'filter', 'outcomes'];
+  const LAYOUT = {
+    behaviours:   [['Sample', '', ALL], null],
+    regression:   [['Sample', '', ALL], null],
+    compare:      [['Sample 1', '', ALL], ['Sample 2', '', ALL]],
+    before_after: [['Before', 'The people, tool filter and success set here apply to both Before and After.', ALL],
+                   ['After', '', ['dates']]],
+    cohorts:      [['Cohort 1', 'The dates, tool filter and success set here apply to both cohorts.', ALL],
+                   ['Cohort 2', '', ['people']]],
+  };
+  function applyMode() {
+    const picked = document.querySelector('input[name="mode"]:checked');
+    const layout = LAYOUT[picked ? picked.value : 'behaviours'] || LAYOUT.behaviours;
+    document.querySelectorAll('fieldset.sample').forEach(fs => {
+      const spec = layout[fs.dataset.sample - 1];
+      fs.hidden = !spec;
+      if (!spec) return;
+      fs.querySelector('legend').textContent = spec[0];
+      const note = fs.querySelector('.shared');
+      note.textContent = spec[1];
+      note.hidden = !spec[1];
+      fs.querySelectorAll('.part').forEach(p => p.hidden = !spec[2].includes(p.dataset.part));
+    });
+    document.querySelectorAll('[data-for-mode]').forEach(el => el.hidden = !(picked && picked.value === el.dataset.forMode));
+  }
+  document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', applyMode));
+  applyMode();
+</script>
+
+<script>
+  function applyTrend(fig) {
+    const pick = fig.querySelector('.trend-pick');
+    if (!pick) return;
+    const trend = pick.value;
+    const elbow = fig.querySelector('.elbow-pick');
+    let key = 'straight', na = null;
+    const showUsed = trend === 'used';
+    fig.querySelectorAll('svg[data-view]').forEach(v => v.style.display = (v.dataset.view === 'used') === showUsed ? '' : 'none');
+    if (showUsed) key = 'used';
+    if (trend === 'sweet') { if (fig.dataset.sweet === '1') key = 'sweet'; else na = 'sweet'; }
+    if (trend === 'sour') { if (fig.dataset.sour === '1') key = 'sour'; else na = 'sour'; }
+    if (trend === 'step') { if (elbow && fig.querySelector(`[data-line="step-${elbow.value}"]`)) key = `step-${elbow.value}`; else na = 'step'; }
+    fig.querySelectorAll('[data-line]').forEach(g => g.style.display = g.dataset.line === key ? '' : 'none');
+    fig.querySelectorAll('[data-cap]').forEach(c => c.style.display = c.dataset.cap === key ? '' : 'none');
+    fig.querySelectorAll('[data-na]').forEach(c => c.style.display = c.dataset.na === na ? '' : 'none');
+    const wrap = fig.querySelector('.elbow-wrap');
+    if (wrap) wrap.style.display = trend === 'step' ? '' : 'none';
+  }
+  document.querySelectorAll('.uses-chart').forEach(fig => {
+    applyTrend(fig);
+    fig.querySelectorAll('.trend-pick, .elbow-pick').forEach(sel => sel.addEventListener('change', () => applyTrend(fig)));
+  });
+</script>
+{% endblock %}

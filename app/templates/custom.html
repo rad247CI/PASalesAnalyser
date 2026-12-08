@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_custom_macros.html" import test_form, progress %}
+{% block content %}
+<h1>Custom tests</h1>
+
+<section class="card">
+  <h2>Your tests</h2>
+  {{ progress(status) }}
+  {% if tests %}
+  <table>
+    <tr><th>Test</th><th>Kind</th><th>Question or phrases</th><th>Conversations answered (current wording)</th></tr>
+    {% for t in tests %}
+    <tr>
+      <td><a href="{{ url_for('main.custom_test_page', test_id=t.id) }}">{{ t.name }}</a></td>
+      <td>{{ kinds[t.kind] }}{% if t.qtype %} ({{ t.qtype }} only){% endif %}</td>
+      <td>{{ t.question|truncate(120) }}</td>
+      <td>{{ answered[t.id] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No tests yet. Write one below.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>New test</h2>
+  <p>Write a question, run it over the conversations, then use the answers on the Stats page.</p>
+  <ul>
+    <li><b>AI picks one answer</b>: the AI reads each conversation and picks one of your answers, e.g. the Prospect's Because (Relationship, Reputation, Revenge, Not found). On Stats you can see the success rate for each answer, or keep only one answer and see which tools work for that group.</li>
+    <li><b>AI counts</b>: the AI counts how often something happened, e.g. "How many times did the Salesperson ask how important something is to the Prospect?". It shows on Stats as a tool, like engagement questions.</li>
+    <li><b>Phrase count (no AI)</b>: counts the Salesperson's sentences that contain any of your phrases, e.g. "how important", with no AI cost. You can limit it to sentences the tool review gave one question type, e.g. only importance questions. It shows on Stats as a tool.</li>
+  </ul>
+  <p class="note">These are theory tests: an AI test runs on a random 500 conversations by default, enough to see whether an idea is worth following up, at about a twelfth of the cost of a full AI success review. A phrase count costs nothing, so it runs on every conversation. Answers are kept until you delete the test.</p>
+  {{ test_form(url_for('main.custom_new'), None, kinds, qtypes, 'Save test') }}
+</section>
+{% endblock %}

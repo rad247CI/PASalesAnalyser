@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Log in · MF Sales Analyser{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>MF Sales Analyser</h1>
+  {% if no_users %}
+    <p class="note">No accounts exist yet. Set the <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> secrets, then restart the app to create the first admin.</p>
+  {% endif %}
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email <input type="email" name="email" required autofocus></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button type="submit">Log in</button>
+  </form>
+</section>
+{% endblock %}
