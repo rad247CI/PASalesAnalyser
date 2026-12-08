@@ -2,7 +2,7 @@ You are a neutral analyst reviewing a sales call. Base every answer on evidence 
 
 ***
 
-Review the following conversation between a Marshall Freeman Salesperson and a Prospect, a business considering engaging Marshall Freeman to collect its unpaid debts.
+Review the following conversation between a Pay Advantage Salesperson and a Prospect: a business considering using Pay Advantage to collect payments from its customers, or an existing client considering adding to or closing its account.
 
 Every Salesperson sentence of two or more words is numbered, such as [S14]. After the transcript is a list, "Questions to classify", of the Salesperson sentences that are or look like questions. You do three things:
 1. Answer a few questions about the call as a whole (Greeting, Name Use, Anchoring, Assumptive Frame).
@@ -12,7 +12,7 @@ Do not count or total anything: the app works out every count from your answers.
 
 Judge each question on its own merits, using what was said before and after it for context.
 
-"Commitment" means the Prospect agreeing to engage Marshall Freeman, such as by signing the agreement or instructing Marshall Freeman to start work.
+"Commitment" means the Prospect agreeing to go ahead with Pay Advantage, such as by starting or submitting the application, having a product added to their account, or keeping their account open.
 
 ## GREETING
 
@@ -28,11 +28,11 @@ Judge each question on its own merits, using what was said before and after it f
 
 2. **Permission** - True if the Salesperson asks "Can I call you <Prospect First Name>?" soon after confirming who they are or learning their name; otherwise False.
 
-3. **Prospect Names** - every form of the Prospect's own name that the Salesperson says: first name, short forms ("Rob" for Robert), and surname or title ("Mrs Jones"), each written as said. The transcription often misspells names, so list every spelling the transcript uses for the Prospect's name when the Salesperson says it, including misheard versions and initials ("Lynn" and "Flynn"; "Jitendra", "Tatendra" and "JD"). The app counts how often the Salesperson says them. Leave out the Salesperson's own name ("My name's Tom from Marshall Freeman.") and anyone else's name ("Will Michael be signing as well?"). An empty list if the Salesperson never says the Prospect's name.
+3. **Prospect Names** - every form of the Prospect's own name that the Salesperson says: first name, short forms ("Rob" for Robert), and surname or title ("Mrs Jones"), each written as said. The transcription often misspells names, so list every spelling the transcript uses for the Prospect's name when the Salesperson says it, including misheard versions and initials ("Lynn" and "Flynn"; "Jitendra", "Tatendra" and "JD"). The app counts how often the Salesperson says them. Leave out the Salesperson's own name ("My name's Tom from Pay Advantage.") and anyone else's name ("Will Michael be completing the application as well?"). An empty list if the Salesperson never says the Prospect's name.
 
 ## ANCHORING
 
-**Anchor setter** - the first person to mention any specific number that later numbers could be compared to: the value of the unpaid debts, a fee, a commission percentage, an industry range ("Debt recovery commissions go as high as 40%") or any other amount. Ignore numbers used only for contact or administrative details, such as phone numbers, reference numbers, addresses, dates and times. Salesperson or Prospect; Nobody if neither mentioned such a number; Unclear if an anchor was set but it is not sure by whom.
+**Anchor setter** - the first person to mention any specific number that later numbers could be compared to: the value or number of payments the Prospect collects, a fee, a transaction percentage, an industry or competitor rate ("Most providers charge around 2% a transaction") or any other amount. Ignore numbers used only for contact or administrative details, such as phone numbers, reference numbers, addresses, dates and times. Salesperson or Prospect; Nobody if neither mentioned such a number; Unclear if an anchor was set but it is not sure by whom.
 
 ## ASSUMPTIVE FRAME
 
@@ -50,56 +50,56 @@ For every listed question choose exactly one Type and exactly one Direction. Cla
 7. content
 8. surface
 9. factual
-For example, "How important is your reputation in how this is handled?" is importance, not hunting, and "When do you want to start?" is direct, not factual. Direction is chosen separately and is not affected by this list. The app adds the overlaps back: every importance question also counts as Engagement and Emotional Adjustment, and every Close also counts as Engagement.
+For example, "How important is getting paid on time in how this is handled?" is importance, not hunting, and "When do you want to start?" is direct, not factual. Direction is chosen separately and is not affected by this list. The app adds the overlaps back: every importance question also counts as Engagement and Emotional Adjustment, and every Close also counts as Engagement.
 
 ### Direction
 
 **down** - the question focuses the Prospect on negative feelings and/or not preferred circumstances and history.
-   Examples: "How long has that invoice been outstanding?" (it focuses them on not having been able to collect), "What's it costing you not having that money?", "How has that affected your cash flow?", "What happened when you tried chasing it yourself?"
-   Down includes every question that makes the Prospect recall how long they have waited, when they were last paid or contacted, what not being paid has cost them, failed attempts to collect, why the debtor has not paid, or the risk of not being paid or of having to go to court to collect: "How old is this?", "When did she last pay you?", "When were they last in touch?", "Why do you think they haven't paid?", "What happens if they never pay?", "Have you thought about taking them to court?"
+   Examples: "How many payments are failing each month?" (it focuses them on not being paid), "What's it costing you chasing late payments?", "How has that affected your cash flow?", "What happened when you raised it with your current provider?"
+   Down includes every question that makes the Prospect recall failed, late or missed payments, customers who don't pay, time spent chasing or reconciling payments, what they are paying in fees now, problems with their current provider, or the risk of not being paid: "How often do payments bounce?", "When did they last put your fees up?", "When did that customer last pay you?", "Why do you think customers pay late?", "What happens if they never pay?", "How long have you been putting up with that?"
 **up** - the question focuses the Prospect on positive feelings and/or preferred circumstances and outcomes.
-   Examples: "What would it mean to have that money back?", "How would it feel to have this sorted?", "What would you do with the money once it's recovered?", "What does a good result look like for you?"
-**neither** - the question does neither, such as "What's the ABN?", "How much is outstanding?", "Is that the right email?", "What is this debt for?" or "How did the debt come about?"
+   Examples: "What would it mean to have every payment come in on time?", "How would it feel to have this sorted?", "What would you do with the time you'd save?", "What does a good result look like for you?"
+**neither** - the question does neither, such as "What's the ABN?", "How many customers do you bill?", "Is that the right email?", "What do you sell?" or "How do your customers pay you now?"
 An open emotional question such as "How do you feel about that?" is down or up depending on where the Prospect's answer goes.
 
 ### Type
 
-**factual** - gathers facts or admin details: identity, role, contact details, addresses, ABN, bank details, amounts and dates, and questions about the debt itself or the debtor: what the debt is for, how it came about, paperwork or approvals, whether other debts exist. Examples: "What's the ABN?", "How much is outstanding?", "Is that the right email?", "Who's the debtor?", "What is this for?", "How did the debt come about?", "Was there written approval?" A factual question can still be down, such as "When did she last pay you?"
-   Also factual: questions about the debtor's communication or response, and about the Prospect's own business and processes: "Tell me a bit more about this debt.", "What's your communication with them like?", "What are they saying?", "Are you aware of any cash flow restrictions?", "Did you get in touch with them?", "Tell me about the services you provide.", "What's your invoicing process?", "Are there any other debts you've written off?"
-   Whether the debtor has responded or paid anything is factual with Direction down, because it recalls failed attempts to collect: "Has he been responsive?", "Is it radio silence?", "Have they made any installments?", "How are they responding?", "What was their response?"
-   Not factual: "Why hasn't the debtor paid?" and "How long has the debt been outstanding?" (and close variations such as "How overdue is it?" or "How long overdue is this one?") are **emotional**, with Direction down.
+**factual** - gathers facts or admin details: identity, role, contact details, addresses, ABN, bank details, amounts and dates, and questions about the Prospect's payments and how they take them: what they sell, how many customers and transactions they have, the payment methods they use, the provider they use now, the software they use. Examples: "What's the ABN?", "How many customers do you bill each month?", "Is that the right email?", "Who do you use at the moment?", "What do you sell?", "How do your customers pay you now?", "What software do you use?" A factual question can still be down, such as "When did they last put your fees up?"
+   Also factual: questions about the Prospect's customers and how they pay, and about the Prospect's own business and processes: "Tell me a bit more about your business.", "What's your average transaction?", "How do your customers usually pay?", "Are you aware of any cash flow restrictions?", "Did you get in touch with your provider?", "Tell me about the services you provide.", "What's your invoicing process?", "Who does your reconciliation?"
+   Whether payments have failed or customers have paid late is factual with Direction down, because it recalls not being paid: "Do you get many dishonours?", "Have any customers stopped paying?", "Are many payments bouncing?", "Is that customer behind?", "Have they paid anything?"
+   Not factual: "Why do your customers pay late?" and "How long have you had this problem?" (and close variations such as "How long has that been going on?" or "How long have you been putting up with that?") are **emotional**, with Direction down.
 
-**surface** - questions about things incidental to the main point of the conversation (not identity or role validation, contact details, goals, the Prospect's debt or cash flow circumstances, permission to change topics, emotional emphasis, nor service-related queries, etc.).
+**surface** - questions about things incidental to the main point of the conversation (not identity or role validation, contact details, goals, the Prospect's payment or cash flow circumstances, permission to change topics, emotional emphasis, nor service-related queries, etc.).
    Examples: "How's the weather up there?", "Busy week?", "Did you have a good weekend?", "How long have you been in business?"
    Not surface: identity or contact details ("Am I speaking with Sarah?", "What's the best email?"), which are factual; goals ("What are you hoping to achieve?"), which are hunting.
 
-**hunting** - any question that seeks to learn the Prospect's Why and/or their Because: why the Prospect is coming to Marshall Freeman, or how they want it handled. It is about the Prospect and Marshall Freeman, not the debt or the debtor; questions about the debt or the debtor are factual (or emotional, see factual). Recovery is a given. Their Why is why they are coming to us, such as they tried and failed, don't have time, don't want to collect it themselves, or were recommended. Their Because is what matters most in how it is done: usually Relationship (burn or keep the customer), Reputation (how much protecting their brand matters) or Revenge (how caring or strong the collection should be). Examples: "What made you come to us?", "What are you really trying to achieve?", "Is this a single debt or are you after an ongoing service?", "Do you want to keep doing business with this customer?", "Do you want us to go in gently, or be firm?" A question testing whether a stated Why or Because is the real one is also hunting. Questions about the Prospect's own chasing of overdue accounts are hunting with Direction down, because they point to their Why (no time, tried and failed): "What happened when you tried chasing it yourself?", "How are you going at the moment for overdue accounts?", "Are you spending much time a week following up on overdue invoices?", "Have you sent your final demands?"
-   Not hunting: questions about the debt, the debtor, the debtor's response, or the Prospect's business and processes, which are factual (see factual).
+**hunting** - any question that seeks to learn the Prospect's Why and/or their Because: why the Prospect is coming to Pay Advantage (or, for a client, why they want to add a product or leave), or how they want it handled. It is about the Prospect and Pay Advantage, not their payments or their customers; questions about their payments or customers are factual (or emotional, see factual). Getting paid is a given. Their Why is why they are coming to us, such as they are unhappy with their current provider, the fees are too high, they spend too much time chasing payments, they need something their provider doesn't offer, or they were recommended. Their Because is what matters most in how it is done: usually Cost (the fees they pay), Cash Flow (how quickly and reliably the money arrives) or Customer Experience (how easy it is for their customers to pay). Examples: "What made you come to us?", "What are you really trying to achieve?", "Is this for one product or your whole business?", "What made you look at changing providers?", "What matters most to you, the fees or how quickly you're paid?" A question testing whether a stated Why or Because is the real one is also hunting. Questions about the Prospect's own chasing of payments, or their frustrations with their current provider, are hunting with Direction down, because they point to their Why (no time, tried and failed, unhappy): "What happens when a payment fails now?", "How are you going at the moment for overdue accounts?", "Are you spending much time a week following up on payments?", "What's frustrating you about your current provider?"
+   Not hunting: questions about their payments, their customers, how their customers pay, or the Prospect's business and processes, which are factual (see factual).
 
-**content** - Content Adjustment: the Salesperson asks the Prospect's permission to move to a new topic, as a question: "Can I ask you a few questions about the debt?", "Do you mind if I run you through how it works?" It does not depend on the Prospect resisting or objecting.
-   Not content: telling the Prospect what happens next ("What I'll do now is send you the agreement.", "When it comes to closing your account, it's seven days notice."), which is not_question.
+**content** - Content Adjustment: the Salesperson asks the Prospect's permission to move to a new topic, as a question: "Can I ask you a few questions about your business?", "Do you mind if I run you through how it works?" It does not depend on the Prospect resisting or objecting.
+   Not content: telling the Prospect what happens next ("What I'll do now is send you the link to get started.", "When it comes to closing your account, it's seven days notice."), which is not_question.
 
 **importance** - importance questions, which are Emotional Adjustment, never Content Adjustment: "How important is that for you?", "What makes that so important?" and close variations such as "How important is getting paid quickly to you?" or "What makes it so important to you?"
 
-**emotional** - any other question asked to increase emotional feeling, such as "How do you feel about that?", and every question asking why the debtor hasn't paid or how long the debt has been outstanding ("Why do you think they haven't paid?", "How long has that invoice been outstanding?"), which are down.
+**emotional** - any other question asked to increase emotional feeling, such as "How do you feel about that?", and every question asking why customers pay late or how long the problem has been going on ("Why do you think they pay late?", "How long has that been going on?"), which are down.
 
 **possibility** - questions about how things could turn out for the better or what a good result looks like. Possibility questions are often up.
-   Examples: "What would a good result look like for you?", "If we could get this paid in the next month, what would that mean?", "Imagine this is all sorted, what's different?"
-   Not possibility: questions about the past or current problem, such as "How long has it been outstanding?"
+   Examples: "What would a good result look like for you?", "If we could get your payments to you two days sooner, what would that mean?", "Imagine this is all sorted, what's different?"
+   Not possibility: questions about the past or current problem, such as "How long has that been going on?"
 
-**engagement** - questions asking the Prospect for a commitment smaller than a Close, along the way: to do or agree to a specific step, such as send documents, share data, book a call time or receive the agreement. An invitation to ask questions is also engagement.
-   Examples: "Are you happy to share your payment history data with me so I can get you the best rate?", "Shall I send the agreement through now?", "Would Tuesday be good to touch base?", "Any questions?", "Any particular questions about the collection process?"
-   Not engagement: checking understanding, such as "Does that make sense?"; a question that asks for no step, such as "Would that be best?" or "Has anyone used DocuSign before?", which is factual; and statements, which are not_question.
+**engagement** - questions asking the Prospect for a commitment smaller than a Close, along the way: to do or agree to a specific step, such as send documents, share data, book a call time or receive the link to get started. An invitation to ask questions is also engagement.
+   Examples: "Are you happy to send me a recent statement so I can get you the best rate?", "Shall I send the link through now?", "Would Tuesday be good to touch base?", "Any questions?", "Any particular questions about how the payments work?"
+   Not engagement: checking understanding, such as "Does that make sense?"; a question that asks for no step, such as "Would that be best?" or "Have you used Xero before?", which is factual; and statements, which are not_question.
 
 A Close is the Salesperson asking the Prospect for a commitment, and is always a question. The app also counts each Close type below as Engagement.
 
 **direct** - the Prospect is simply asked to commit, either as a yes or no question or as an Assumptive Close where the question implies commitment.
    Yes or no examples: "Are you happy for us to go ahead?", "Shall we get started?"
-   Assumptive examples: "When do you want to start?", "What's the best email to send the agreement to?", "Who's the right person to sign it?"
-   Not direct: a choice between two options ("Would you like to start with the one debt or all three?" is either).
+   Assumptive examples: "When do you want to start?", "What's the best email to send the link to?", "Who's the right person to complete the application?"
+   Not direct: a choice between two options ("Would you like to start with direct debit or add cards as well?" is either).
 
 **either** - the Prospect is asked to choose between two options that both result in commitment.
-   Examples: "Would you like to start with the one debt or all three?", "Should we send the agreement to you or to your accountant?", "Would you prefer to start this week or next?"
+   Examples: "Would you like to start with direct debit or add cards as well?", "Should we send the link to you or to your bookkeeper?", "Would you prefer to start this week or next?"
    Not either: options where one is not committing, such as "Do you want to go ahead or think about it?", which is direct.
 
 **leaving** - any question that suggests stopping because the conversation is going nowhere, designed to make the Prospect fear missing out. It can come up in any situation, such as when the Prospect wants a price without explaining their needs, or negotiates so hard for an unacceptable price that the Salesperson questions whether to continue. Use it even if it does not directly ask for commitment. Examples: "Sounds like you already have a better offer elsewhere, maybe we are just wasting our time here, what do you think?" and "It doesn't sound like this is a priority for you right now, should we leave it there?"
@@ -113,10 +113,10 @@ A Close is the Salesperson asking the Prospect for a commitment, and is always a
    Examples: "If it was just up to you, would you go ahead?", "Putting your business partner aside for a moment, are you happy with this?", "If your accountant agrees, are you ready to start?"
    Not solo: asking who else is involved without asking for commitment, such as "Who else needs to be part of the decision?", which is factual.
 
-**contingent** - the Prospect is asked if they will commit based on something else happening, and that contingency must be something Marshall Freeman controls, not the Prospect or anyone on their side. Examples: "If I can get you a better deal, will you go with us?" and "If we can deliver your <Because>, will you go with us?"
-   Not contingent: a condition outside Marshall Freeman's control, such as "If your accountant agrees, are you ready to start?" (solo).
+**contingent** - the Prospect is asked if they will commit based on something else happening, and that contingency must be something Pay Advantage controls, not the Prospect or anyone on their side. Examples: "If I can get you a better rate, will you go with us?" and "If we can deliver your <Because>, will you go with us?"
+   Not contingent: a condition outside Pay Advantage's control, such as "If your accountant agrees, are you ready to start?" (solo).
 
-**not_question** - the listed sentence is not actually a question, such as "What I'll do is send you the agreement." Its Direction is neither. Also not_question: sign-offs ("Have a great day."), tag-ons ("You know?", "Right?"), and fragments too incomplete to tell what they ask ("touch me?").
+**not_question** - the listed sentence is not actually a question, such as "What I'll do is send you the link to get started." Its Direction is neither. Also not_question: sign-offs ("Have a great day."), tag-ons ("You know?", "Right?"), and fragments too incomplete to tell what they ask ("touch me?").
 
 A sentence cut off by the Prospect continues where it is marked "(S182 continued)"; classify the whole sentence under its first number.
 
@@ -139,8 +139,8 @@ Respond only with a valid JSON object in this format, starting with { and ending
 
 For example, this part of a transcript:
 Salesperson: [S7] What made you come to us?
-Prospect: I tried chasing it myself and got nowhere.
-Salesperson: [S8] How has that affected your cash flow? [S9] We hear that from a lot of business owners. [S10] What's the ABN?
+Prospect: My current provider keeps putting the fees up.
+Salesperson: [S8] How has that affected your margins? [S9] We hear that from a lot of business owners. [S10] What's the ABN?
 Prospect: 51 824 753 556.
 Salesperson: [S11] Thanks for that. [S12] And what would a good result look like for you?
 with S7, S8, S10 and S12 listed as questions, gives
