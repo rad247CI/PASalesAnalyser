@@ -44,6 +44,12 @@ FOLLOW_UP_DAYS = 21
 SELLING = ("Pitch", "Follow Up", "Remarketing")
 
 
+def has_crm_data(conn):
+    """Whether any imported call carries CRM sale data. PA's call export has none."""
+    return conn.execute(select(calls.c.call_id).where(
+        or_(calls.c.has_sale.isnot(None), calls.c.sale_after_call.isnot(None))).limit(1)).first() is not None
+
+
 def committed_checks(conn):
     """Every AI review of Committed (as the AI gave it) that the CRM does not back with a sale on the lead,
     with the prospect's next conversation (same lead, or same number when there is no lead ID).
@@ -53,6 +59,8 @@ def committed_checks(conn):
     purpose_evidence and the gap in days. Contradicted means the next conversation was still selling.
     """
     from .db import classifications, is_first_in_conversation, latest
+    if not has_crm_data(conn):
+        return []      # with no CRM data at all, a missing sale says nothing, so the AI review stands
     c = latest(classifications)
     rows = conn.execute(select(calls.c.call_id, calls.c.lead_id, calls.c.phone_hash, calls.c.started_at,
                                c.c.id.label("row_id"), c.c.outcome, c.c.ai_outcome, c.c.evidence, c.c.purpose,

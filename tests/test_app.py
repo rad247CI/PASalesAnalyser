@@ -505,7 +505,10 @@ def test_ai_review_can_be_skipped_and_sales_drive_the_stats(app, logged_in):
     df = st.build_dataset(app.engine, success_source="sale")
     assert len(df) == 7 and df["outcome"].sum() == 4              # the no-lead call is left out; cancelled still counts
     assert st.build_dataset(app.engine).empty                                        # AI outcome needs the review
-    page = logged_in.get("/stats?mode=behaviours").get_data(as_text=True)            # sale is the default
+    page = logged_in.get("/stats?mode=behaviours").get_data(as_text=True)            # the AI review is the default
+    assert 'name="success" value="ai" checked' in page and 'name="success" value="sale" >' in page
+    assert "no CRM sale data imported yet" not in page                               # this data has CRM fields
+    page = logged_in.get("/stats?mode=behaviours&success=sale").get_data(as_text=True)
     assert "Sale on or after call vs no sale (CRM)" in page
     assert '<div class="ai-outcomes" hidden>' in page and '<p class="crm-outcomes" >' in page   # boxes hidden
     assert 'name="success" value="sale" checked' in page and 'name="success" value="ai" >' in page   # CRM record
@@ -844,3 +847,25 @@ def test_pa_export_layout_imports_without_lead_id_or_sale_columns(app):
     assert got[2].phone_hash is None and got[3].phone_hash is None
     assert len({g.conversation_id for g in got}) == 3
     assert import_csv(app.engine, csv_text(rows))["inserted"] == 0      # re-import adds nothing
+
+
+def test_without_crm_data_ai_committed_is_never_corrected_and_stats_says_so(app, logged_in):
+    """PA's export has no sale columns: a missing CRM sale is not evidence against an AI Committed."""
+    from app.sequence import committed_checks, correct_committed, has_crm_data
+    header = ["UserName", "UserID", "CallStarted", "CallEnded", "CallDurationInSeconds", "CallDirection",
+              "ExternalPhone", "TranscriptionText"]
+    text = "external: Hello?  internal: Hi, Alex calling. What made you call? How long has it been?  external: Fine."
+    rows = [header] + [["Alex P", "1", f"2026-07-0{d} 02:00:00.000", f"2026-07-0{d} 02:05:00.000", "300",
+                        "outbound", "+61 400 000 001", text] for d in (1, 2)]
+    import_csv(app.engine, csv_text(rows))
+    prompts = load_prompts()
+    with app.engine.connect() as conn:
+        first, second = conn.execute(select(calls.c.call_id).order_by(calls.c.started_at)).scalars().all()
+    process_call(app.engine, FakeClient(outcome="Committed", purpose="Pitch"), prompts, first, review=True)
+    process_call(app.engine, FakeClient(outcome="Follow Up", purpose="Pitch"), prompts, second, review=True)
+    with app.engine.begin() as conn:
+        assert not has_crm_data(conn) and committed_checks(conn) == [] and correct_committed(conn) == 0
+        outcome = conn.execute(select(classifications.c.outcome).where(classifications.c.call_id == first)).scalar()
+    assert outcome == "Committed"
+    page = logged_in.get("/stats?mode=behaviours").get_data(as_text=True)
+    assert 'name="success" value="ai" checked' in page and "no CRM sale data imported yet" in page

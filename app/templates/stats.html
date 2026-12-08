@@ -207,7 +207,7 @@
   <fieldset class="modes">
     <legend>Success criteria</legend>
     <label class="inline-choice"><input type="radio" name="success" value="ai" {% if success_source == 'ai' %}checked{% endif %}> AI review</label>
-    <label class="inline-choice"><input type="radio" name="success" value="sale" {% if success_source == 'sale' %}checked{% endif %}> CRM record</label>
+    <label class="inline-choice"><input type="radio" name="success" value="sale" {% if success_source == 'sale' %}checked{% endif %}> CRM record{% if not crm_available %} <span class="note">(no CRM sale data imported yet)</span>{% endif %}</label>
   </fieldset>
   <div class="grid2">
     {{ sample_panel(1, s1) }}

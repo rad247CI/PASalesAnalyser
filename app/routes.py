@@ -375,8 +375,16 @@ DEFAULT_COMPARE = ["Buy In", "Follow Up", "No Commitment"]
 SALE_LABEL = "Sale on or after call vs no sale (CRM)"
 
 
+def _crm_available():
+    from .sequence import has_crm_data
+    with engine().connect() as conn:
+        return has_crm_data(conn)
+
+
 def success_source(args):
-    return "ai" if args.get("success") == "ai" else "sale"     # the CRM's sale record by default
+    # The AI review by default: PA's call export has no CRM sale data. The CRM record stays as an
+    # option for when sale data is joined in later.
+    return "sale" if args.get("success") == "sale" else "ai"
 
 
 def sample_from_args(args, i, choices=()):
@@ -509,6 +517,7 @@ def stats_page():
                            trend="straight",                 # each graph starts straight; its own menu changes it
                            salespeople=salespeople, outcomes=st.RELEVANT, purposes=PURPOSES, problems=problems,
                            success_source=success_source(args), compare_modes=COMPARE_MODES,
+                           crm_available=_crm_available(),
                            names=SAMPLE_NAMES.get(mode, ("Sample 1", "Sample 2")),
                            count_fields=[f for f in ALL_FIELDS if f.kind == "count"],
                            custom_choices=custom_choices, custom_tools=custom_tools, split_by=split_by, split=split)
