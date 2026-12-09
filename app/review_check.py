@@ -7,7 +7,7 @@ from collections import Counter
 
 from sqlalchemy import and_, func, or_, select
 
-from .analysis import OUTCOMES, PURPOSES
+from .analysis import NO_SALE, OUTCOMES, PURPOSES, SALE_TYPES
 from .db import calls, classifications, is_first_in_conversation, latest
 
 NONE = "(none)"
@@ -80,7 +80,32 @@ def purpose_vs_history(engine, version):
     rows = [p for p in PURPOSES if any(table[(p, h)] for h in HISTORY)]
     confidence = Counter(r["purpose_confidence"] or NONE for r in reviews.values() if r["purpose"])
     return {"rows": rows, "columns": HISTORY, "table": {(p, h): table[(p, h)] for p in rows for h in HISTORY},
-            "total": sum(table.values()), "confidence": dict(confidence)}
+            "total": sum(table.values()), "confidence": dict(confidence),
+            "has_leads": any(table[(p, h)] for p in rows for h in HISTORY[1:])}
+
+
+# The Sale Type each purpose should have: a count outside it is worth opening.
+EXPECTED_SALE_TYPE = {"Sales Enquiry": "New Business", "Sales Follow Up": "New Business", "Win Back": "New Business",
+                      "Cancellation": "Retention"}
+
+
+def purpose_vs_sale_type(engine):
+    """Each conversation's latest review: purpose x sale type, and sale type x outcome (the Calls page's view)."""
+    c = latest(classifications)
+    with engine.connect() as conn:
+        rows = conn.execute(select(c.c.purpose, c.c.sale_type, c.c.outcome)
+                            .select_from(calls.join(c, c.c.call_id == calls.c.call_id))
+                            .where(is_first_in_conversation())).all()
+    by_purpose = Counter((p or NONE, s or NONE) for p, s, _ in rows)
+    by_outcome = Counter((s or NONE, o or NONE) for _, s, o in rows)
+    purposes = [p for p in list(PURPOSES) + sorted({p for p, _ in by_purpose} - set(PURPOSES) - {NONE}) + [NONE]
+                if any(by_purpose[(p, s)] for s in list(SALE_TYPES) + [NONE])]
+    types = [s for s in list(SALE_TYPES) + [NONE] if any(by_purpose[(p, s)] for p in purposes)]
+    outcomes = [o for o in list(OUTCOMES) + [NONE] if any(by_outcome[(s, o)] for s in types)]
+    unexpected = sum(n for (p, s), n in by_purpose.items() if p in EXPECTED_SALE_TYPE and s != EXPECTED_SALE_TYPE[p])
+    return {"total": len(rows), "purposes": purposes, "types": types, "outcomes": outcomes,
+            "by_purpose": dict(by_purpose), "by_outcome": dict(by_outcome), "expected": EXPECTED_SALE_TYPE,
+            "unexpected": unexpected, "no_sale": NO_SALE}
 
 
 def committed_without_crm_sale(engine):
@@ -138,6 +163,8 @@ def crm_vs_ai(engine):
                            "evidence": r["evidence"], "purpose": r["purpose"]})
     columns = [o for o in list(OUTCOMES) + [NONE] if any(table[(s, o)] for s in CRM_ROWS)]
     rows_used = [s for s in CRM_ROWS if any(table[(s, o)] for o in columns)]
+    if rows_used == ["No CRM data"]:
+        rows_used = []                    # nothing to check against until CRM data is imported
     return {"rows": rows_used, "columns": columns, "table": {(s, o): table[(s, o)] for s in rows_used for o in columns},
             "totals": {s: sum(table[(s, o)] for o in columns) for s in rows_used},
             "missed": sorted(missed, key=lambda m: m["started_at"] or 0, reverse=True)}

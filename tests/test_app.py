@@ -910,3 +910,27 @@ def test_sale_type_drives_tool_review_stats_and_calls_page(app, logged_in):
     assert 'name="s1_sale_type" value="Upsell" checked' in page
     page = logged_in.get("/calls?sale_type=Retention").get_data(as_text=True)
     assert "1 conversations" in page and "<td>Retention</td>" in page and "1 / 1 / 1" in page
+
+
+def test_check_page_purpose_against_sale_type_without_crm_or_lead_ids(app, logged_in):
+    from sqlalchemy import update
+    from app.review_check import purpose_vs_sale_type
+    import_csv(app.engine, csv_text([make_row(i) for i in range(1, 5)]))    # no lead IDs, no CRM data
+    with app.engine.begin() as conn:
+        conn.execute(update(calls).values(has_sale=None, sale_after_call=None, lead_id=None))
+    prompts = load_prompts()
+    ids = pending_call_ids(app.engine, prompts, "fake-model", review=True, analyse=False)
+    answers = [("Committed", "Sales Enquiry", "New Business"), ("Not Sales", "Sales Enquiry", "None"),
+               ("Buy In", "Client Support", "Upsell"), ("Not Sales", "Client Support", "None")]
+    for cid, (outcome, purpose, sale_type) in zip(ids, answers):
+        process_call(app.engine, FakeClient(outcome=outcome, purpose=purpose, sale_type=sale_type), prompts, cid,
+                     review=True, analyse=False)
+    check = purpose_vs_sale_type(app.engine)
+    assert check["total"] == len(ids) and check["unexpected"] == 1         # the Sales Enquiry reviewed as None
+    assert check["by_purpose"][("Client Support", "Upsell")] == 1
+    assert check["by_outcome"][("None", "Not Sales")] == 2
+    page = logged_in.get("/analyse").get_data(as_text=True)
+    assert "Purpose against sale type" in page and "Sale type against outcome" in page
+    assert "CRM result against AI outcome" not in page                      # nothing to compare yet
+    assert "purpose match the lead history?" not in page
+    assert "purpose=Sales+Enquiry&amp;sale_type=None" in page

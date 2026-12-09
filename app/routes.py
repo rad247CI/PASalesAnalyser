@@ -19,7 +19,7 @@ from .fields import ALL_FIELDS, FIELDS_BY_COLUMN
 from .importer import ImportErrorWithReason, import_csv, read_text
 from .llm import LLMClient
 from .localtime import local_midnight_utc, to_local
-from .review_check import (committed_without_crm_sale, compare_versions, crm_vs_ai, purpose_vs_history,
+from .review_check import (committed_without_crm_sale, compare_versions, crm_vs_ai, purpose_vs_history, purpose_vs_sale_type,
                            review_versions)
 from .transcript import parse_turns
 
@@ -120,7 +120,7 @@ def analyse_page():
                            api_ready=client.ready(), model=client.model, prompts=prompts,
                            temperature=client.temperature, versions=versions, base=base, new=new,
                            check=check, history=history, committed=committed_without_crm_sale(engine()),
-                           crm=crm_vs_ai(engine()))
+                           crm=crm_vs_ai(engine()), sale_check=purpose_vs_sale_type(engine()))
 
 
 def review_pair(args, versions, prompts):

@@ -64,6 +64,21 @@
   {% endif %}
   {% endif %}
 
+  {% if sale_check and sale_check.total %}
+  <h3>Purpose against sale type</h3>
+  <p class="note">The latest review of each of {{ sale_check.total }} conversations. Sales Enquiry, Sales Follow Up and Win Back should be New Business, and Cancellation Retention; a count outside those cells (shown in bold red) is a call worth opening, often a sales call reviewed as Not Sales. Upsells can come from any purpose, most often Client Support or Onboarding. Click a number to see those calls.{% if sale_check.unexpected %} <b>{{ sale_check.unexpected }}</b> outside the expected sale type.{% endif %}</p>
+  <div class="scroll"><table>
+    <tr><th>Purpose ↓ / Sale type →</th>{% for s in sale_check.types %}<th>{{ s }}</th>{% endfor %}</tr>
+    {% for p in sale_check.purposes %}<tr><th>{{ p }}</th>{% for s in sale_check.types %}{% set n = sale_check.by_purpose.get((p, s)) %}<td>{% if n %}{% set odd = p in sale_check.expected and s != sale_check.expected[p] %}<a href="{{ url_for('main.calls_report', purpose=(p if p != '(none)' else 'none'), sale_type=(s if s != '(none)' else None)) }}"{% if odd %} style="color:#b42318;font-weight:bold"{% endif %}>{{ n }}</a>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  <h3>Sale type against outcome</h3>
+  <p class="note">Sale type None should always be Not Sales (or Not Relevant); every other sale type should have a sales outcome.</p>
+  <div class="scroll"><table>
+    <tr><th>Sale type ↓ / Outcome →</th>{% for o in sale_check.outcomes %}<th>{{ o }}</th>{% endfor %}</tr>
+    {% for s in sale_check.types %}<tr><th>{{ s }}</th>{% for o in sale_check.outcomes %}{% set n = sale_check.by_outcome.get((s, o)) %}<td>{% if n %}<a href="{{ url_for('main.calls_report', sale_type=(s if s != '(none)' else None), outcome=(o if o != '(none)' else None)) }}">{{ n }}</a>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% endif %}
+
   {% if crm and crm.rows %}
   <h3>CRM result against AI outcome</h3>
   <p class="note">Every reviewed conversation (On Board left out). A sale made on the call should be Committed; a row for "Sold on the call" spread across other outcomes means the AI is missing sales.</p>
@@ -83,9 +98,9 @@
   {% if committed.contradicted %}<p><a href="{{ url_for('main.committed_contradicted_export') }}">Download the {{ committed.contradicted|length }} corrected conversations (.csv)</a></p>{% endif %}
   {% endif %}
 
-  {% if history and history.total %}
+  {% if history and history.total and history.has_leads %}
   <h3>Does the AI's purpose match the lead history?</h3>
-  <p class="note">Purposes from version {{ new }} against where the call sits in the lead's calls. A Sales Enquiry should mostly be a lead's first conversation, and a Sales Follow Up, Win Back or Onboarding call a later one. The data starts at the first imported call, so a lead spoken to before then counts as "first" here. PA's export has no lead ID, so until one is added every call shows under No lead ID. Purpose confidence:
+  <p class="note">Purposes from version {{ new }} against where the call sits in the lead's calls. A Sales Enquiry should mostly be a lead's first conversation, and a Sales Follow Up, Win Back or Onboarding call a later one. The data starts at the first imported call, so a lead spoken to before then counts as "first" here. Purpose confidence:
     {% for k, v in history.confidence.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
   <div class="scroll"><table>
     <tr><th>AI purpose</th>{% for h in history.columns %}<th>{{ h }}</th>{% endfor %}</tr>
